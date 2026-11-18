@@ -12,13 +12,17 @@ type Querier interface {
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteExpiredSessions(ctx context.Context) error
+	DeleteLink(ctx context.Context, arg DeleteLinkParams) (int64, error)
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash []byte) error
+	DisableLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetLinkByID(ctx context.Context, id int64) (Link, error)
 	GetLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	InsertLink(ctx context.Context, arg InsertLinkParams) (Link, error)
+	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
+	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
 }
 
 var _ Querier = (*Queries)(nil)

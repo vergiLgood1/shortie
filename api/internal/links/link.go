@@ -1,12 +1,21 @@
 package links
 
-import "errors"
+import (
+	"errors"
+	"time"
+)
 
-// Link is the minimum a redirect needs. Richer fields stay in sqlcgen.Link.
+// Link is the API shape. Nullable columns collapse to zero values.
 type Link struct {
 	ID          int64
+	UserID      int64
 	Slug        string
 	Destination string
+	Title       string
+	ClickCount  int64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Disabled    bool
 }
 
 var ErrNotFound = errors.New("link: not found")

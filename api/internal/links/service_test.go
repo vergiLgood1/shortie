@@ -1,0 +1,164 @@
+package links_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/diyoanggara/shortie/api/internal/auth"
+	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
+	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/diyoanggara/shortie/api/internal/httpx"
+	"github.com/diyoanggara/shortie/api/internal/links"
+)
+
+type allowAll struct{}
+
+func (allowAll) Blocked(ctx context.Context, host string) (bool, error) { return false, nil }
+
+func newService(t *testing.T) (*links.Service, *links.Cache, *sqlcgen.Queries) {
+	t.Helper()
+	_, q := dbtest.Setup(t)
+	cache := links.NewCache(16, time.Minute)
+	return links.NewService(q, cache, allowAll{}), cache, q
+}
+
+func createUser(t *testing.T, q *sqlcgen.Queries, email string) sqlcgen.User {
+	t.Helper()
+	user, err := q.CreateUser(context.Background(), sqlcgen.CreateUserParams{Email: email, PasswordHash: "x"})
+	if err != nil {
+		t.Fatalf("CreateUser() error = %v", err)
+	}
+	return user
+}
+
+func TestCreateRejectsReservedSlug(t *testing.T) {
+	svc, _, q := newService(t)
+	user := createUser(t, q, "reserved@shortie.test")
+
+	_, err := svc.Create(context.Background(), user.ID, links.CreateInput{
+		Destination: "https://example.test",
+		CustomSlug:  "login",
+	})
+	if !errors.Is(err, links.ErrReservedSlug) {
+		t.Fatalf("error = %v, want ErrReservedSlug", err)
+	}
+}
+
+func TestCreateRejectsNonHTTPAndOversized(t *testing.T) {
+	svc, _, q := newService(t)
+	user := createUser(t, q, "invalid@shortie.test")
+
+	cases := map[string]string{
+		"javascript scheme": "javascript:alert(1)",
+		"no host":           "https://",
+		"too long":          "https://example.test/" + strings.Repeat("a", 8192),
+	}
+	for name, destination := range cases {
+		t.Run(name, func(t *testing.T) {
+			_, err := svc.Create(context.Background(), user.ID, links.CreateInput{Destination: destination})
+			if !errors.Is(err, links.ErrInvalidURL) {
+				t.Fatalf("error = %v, want ErrInvalidURL", err)
+			}
+		})
+	}
+}
+
+func TestCreateRetriesRandomSlugCollision(t *testing.T) {
+	svc, _, q := newService(t)
+	user := createUser(t, q, "collision@shortie.test")
+
+	if _, err := svc.Create(context.Background(), user.ID, links.CreateInput{
+		Destination: "https://example.test/first",
+		CustomSlug:  "dupdup1",
+	}); err != nil {
+		t.Fatalf("seed Create() error = %v", err)
+	}
+
+	generated := []string{"dupdup1", "uniq123"}
+	svc.SlugGenerator = func() (string, error) {
+		next := generated[0]
+		generated = generated[1:]
+		return next, nil
+	}
+
+	link, err := svc.Create(context.Background(), user.ID, links.CreateInput{Destination: "https://example.test/second"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	if link.Slug != "uniq123" {
+		t.Fatalf("slug = %q, want uniq123 after retry", link.Slug)
+	}
+}
+
+func TestDisableEvictsCacheImmediately(t *testing.T) {
+	svc, cache, q := newService(t)
+	user := createUser(t, q, "evict@shortie.test")
+
+	if _, err := svc.Create(context.Background(), user.ID, links.CreateInput{
+		Destination: "https://example.test/promo",
+		CustomSlug:  "promo",
+	}); err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+	cache.Set("promo", links.Link{ID: 1, Slug: "promo", Destination: "https://example.test/promo"})
+
+	if err := svc.Disable(context.Background(), "promo"); err != nil {
+		t.Fatalf("Disable() error = %v", err)
+	}
+	if _, ok := cache.Get("promo"); ok {
+		t.Fatal("cache still serves a disabled link")
+	}
+}
+
+func TestPatchOtherUsersLinkReturns404(t *testing.T) {
+	_, q := dbtest.Setup(t)
+	ctx := context.Background()
+
+	authSvc := auth.NewService(q, time.Now)
+	_, ownerToken, err := authSvc.Signup(ctx, "owner2@shortie.test", "rahasia123")
+	if err != nil {
+		t.Fatalf("Signup(owner) error = %v", err)
+	}
+	_, intruderToken, err := authSvc.Signup(ctx, "intruder@shortie.test", "rahasia123")
+	if err != nil {
+		t.Fatalf("Signup(intruder) error = %v", err)
+	}
+	owner, err := authSvc.UserFromToken(ctx, ownerToken)
+	if err != nil {
+		t.Fatalf("UserFromToken(owner) error = %v", err)
+	}
+
+	svc := links.NewService(q, links.NewCache(16, time.Minute), allowAll{})
+	link, err := svc.Create(ctx, owner.ID, links.CreateInput{Destination: "https://example.test/owner"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc))
+	body, _ := json.Marshal(map[string]string{"destination": "https://evil.test"})
+	path := "/api/v1/links/" + strconv.FormatInt(link.ID, 10)
+
+	asIntruder := httptest.NewRequest(http.MethodPatch, path, bytes.NewReader(body))
+	asIntruder.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: intruderToken})
+	intruderRec := httptest.NewRecorder()
+	handler.ServeHTTP(intruderRec, asIntruder)
+	if intruderRec.Code != http.StatusNotFound {
+		t.Fatalf("intruder status = %d, want 404", intruderRec.Code)
+	}
+
+	asOwner := httptest.NewRequest(http.MethodPatch, path, bytes.NewReader(body))
+	asOwner.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: ownerToken})
+	ownerRec := httptest.NewRecorder()
+	handler.ServeHTTP(ownerRec, asOwner)
+	if ownerRec.Code != http.StatusOK {
+		t.Fatalf("owner status = %d, want 200: %s", ownerRec.Code, ownerRec.Body)
+	}
+}

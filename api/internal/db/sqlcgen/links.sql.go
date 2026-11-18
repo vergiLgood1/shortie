@@ -7,7 +7,51 @@ package sqlcgen
 
 import (
 	"context"
+	"time"
 )
+
+const deleteLink = `-- name: DeleteLink :execrows
+DELETE FROM links
+WHERE id = $1 AND user_id = $2
+`
+
+type DeleteLinkParams struct {
+	ID     int64
+	UserID int64
+}
+
+func (q *Queries) DeleteLink(ctx context.Context, arg DeleteLinkParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteLink, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const disableLinkBySlug = `-- name: DisableLinkBySlug :one
+UPDATE links
+SET disabled_at = now(),
+    updated_at  = now()
+WHERE slug = $1
+RETURNING id, user_id, slug, destination, title, click_count, created_at, updated_at, disabled_at
+`
+
+func (q *Queries) DisableLinkBySlug(ctx context.Context, slug string) (Link, error) {
+	row := q.db.QueryRow(ctx, disableLinkBySlug, slug)
+	var i Link
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Slug,
+		&i.Destination,
+		&i.Title,
+		&i.ClickCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DisabledAt,
+	)
+	return i, err
+}
 
 const getLinkByID = `-- name: GetLinkByID :one
 SELECT id, user_id, slug, destination, title, click_count, created_at, updated_at, disabled_at FROM links
@@ -72,6 +116,107 @@ func (q *Queries) InsertLink(ctx context.Context, arg InsertLinkParams) (Link, e
 		arg.Slug,
 		arg.Destination,
 		arg.Title,
+	)
+	var i Link
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Slug,
+		&i.Destination,
+		&i.Title,
+		&i.ClickCount,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DisabledAt,
+	)
+	return i, err
+}
+
+const listLinksByUser = `-- name: ListLinksByUser :many
+SELECT id, user_id, slug, destination, title, click_count, created_at, updated_at, disabled_at FROM links
+WHERE user_id = $1
+  AND ($2::timestamptz IS NULL
+       OR (created_at, id) < ($2::timestamptz, $3::bigint))
+  AND ($4::text IS NULL
+       OR slug ILIKE '%' || $4::text || '%'
+       OR destination ILIKE '%' || $4::text || '%')
+ORDER BY created_at DESC, id DESC
+LIMIT $5
+`
+
+type ListLinksByUserParams struct {
+	UserID       int64
+	AfterCreated *time.Time
+	AfterID      *int64
+	Q            *string
+	RowLimit     int32
+}
+
+func (q *Queries) ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error) {
+	rows, err := q.db.Query(ctx, listLinksByUser,
+		arg.UserID,
+		arg.AfterCreated,
+		arg.AfterID,
+		arg.Q,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Link
+	for rows.Next() {
+		var i Link
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Slug,
+			&i.Destination,
+			&i.Title,
+			&i.ClickCount,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DisabledAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const updateLink = `-- name: UpdateLink :one
+UPDATE links
+SET destination = COALESCE($1, destination),
+    title       = COALESCE($2, title),
+    disabled_at = CASE
+                    WHEN $3::boolean IS NULL THEN disabled_at
+                    WHEN $3::boolean THEN now()
+                    ELSE NULL
+                  END,
+    updated_at  = now()
+WHERE id = $4 AND user_id = $5
+RETURNING id, user_id, slug, destination, title, click_count, created_at, updated_at, disabled_at
+`
+
+type UpdateLinkParams struct {
+	Destination *string
+	Title       *string
+	Disabled    *bool
+	ID          int64
+	UserID      int64
+}
+
+func (q *Queries) UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error) {
+	row := q.db.QueryRow(ctx, updateLink,
+		arg.Destination,
+		arg.Title,
+		arg.Disabled,
+		arg.ID,
+		arg.UserID,
 	)
 	var i Link
 	err := row.Scan(

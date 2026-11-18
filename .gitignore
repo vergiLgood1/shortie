@@ -1,0 +1,6 @@
+.env
+*.env
+!.env.example
+api/bin/
+api/tmp/
+.superpowers/

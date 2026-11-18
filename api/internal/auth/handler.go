@@ -1,0 +1,137 @@
+package auth
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+
+	"github.com/diyoanggara/shortie/api/internal/config"
+)
+
+type credentials struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// NewHandler serves the JSON auth endpoints. CSRF protection arrives with the
+// middleware in the next task; today the handler is mounted behind it.
+func NewHandler(svc *Service, cfg config.Config) http.Handler {
+	h := &handler{svc: svc, secureCookie: strings.HasPrefix(cfg.BaseURL, "https://")}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/v1/auth/signup", h.signup)
+	mux.HandleFunc("POST /api/v1/auth/login", h.login)
+	mux.HandleFunc("POST /api/v1/auth/logout", h.logout)
+	return mux
+}
+
+type handler struct {
+	svc          *Service
+	secureCookie bool
+}
+
+func (h *handler) signup(w http.ResponseWriter, r *http.Request) {
+	var in credentials
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+
+	user, token, err := h.svc.Signup(r.Context(), in.Email, in.Password)
+	switch {
+	case errors.Is(err, ErrInvalidInput):
+		writeError(w, http.StatusBadRequest, "invalid_input", "email or password is invalid")
+		return
+	case errors.Is(err, ErrEmailTaken):
+		writeError(w, http.StatusConflict, "email_taken", "email is already registered")
+		return
+	case err != nil:
+		writeError(w, http.StatusInternalServerError, "internal", "could not create account")
+		return
+	}
+
+	h.setSessionCookie(w, token)
+	writeJSON(w, http.StatusCreated, map[string]any{"user": userPayload(user)})
+}
+
+func (h *handler) login(w http.ResponseWriter, r *http.Request) {
+	var in credentials
+	if !decodeJSON(w, r, &in) {
+		return
+	}
+
+	user, token, err := h.svc.Login(r.Context(), in.Email, in.Password, nil)
+	if errors.Is(err, ErrInvalidCredentials) {
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", "email or password is wrong")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "could not sign in")
+		return
+	}
+
+	h.setSessionCookie(w, token)
+	writeJSON(w, http.StatusOK, map[string]any{"user": userPayload(user)})
+}
+
+func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie(SessionCookieName)
+	if err == nil {
+		if err := h.svc.Logout(r.Context(), cookie.Value); err != nil {
+			writeError(w, http.StatusInternalServerError, "internal", "could not sign out")
+			return
+		}
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     SessionCookieName,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   h.secureCookie,
+		SameSite: http.SameSiteLaxMode,
+	})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *handler) setSessionCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     SessionCookieName,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   int(SessionTTL.Seconds()),
+		HttpOnly: true,
+		Secure:   h.secureCookie,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func userPayload(u User) map[string]any {
+	return map[string]any{
+		"id":             u.ID,
+		"email":          u.Email,
+		"email_verified": u.EmailVerified,
+	}
+}
+
+func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", "request body must be valid JSON")
+		return false
+	}
+	return true
+}
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(body)
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]any{
+		"error": map[string]string{"code": code, "message": message},
+	})
+}

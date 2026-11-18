@@ -1,0 +1,126 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+)
+
+var (
+	ErrEmailTaken         = errors.New("auth: email already registered")
+	ErrInvalidCredentials = errors.New("auth: invalid email or password")
+	ErrInvalidInput       = errors.New("auth: invalid input")
+)
+
+type User struct {
+	ID            int64
+	Email         string
+	EmailVerified bool
+}
+
+type Service struct {
+	q        *sqlcgen.Queries
+	sessions *SessionStore
+	now      func() time.Time
+}
+
+func NewService(q *sqlcgen.Queries, now func() time.Time) *Service {
+	return &Service{q: q, sessions: NewSessionStore(q, now), now: now}
+}
+
+func (s *Service) Signup(ctx context.Context, email, password string) (User, string, error) {
+	email = normalizeEmail(email)
+	if !validEmail(email) || !validPassword(password) {
+		return User{}, "", ErrInvalidInput
+	}
+
+	hash, err := HashPassword(password)
+	if err != nil {
+		return User{}, "", err
+	}
+
+	row, err := s.q.CreateUser(ctx, sqlcgen.CreateUserParams{Email: email, PasswordHash: hash})
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return User{}, "", ErrEmailTaken
+		}
+		return User{}, "", fmt.Errorf("auth: create user: %w", err)
+	}
+
+	token, _, err := s.sessions.Create(ctx, row.ID, nil)
+	if err != nil {
+		return User{}, "", err
+	}
+	return toUser(row), token, nil
+}
+
+func (s *Service) Login(ctx context.Context, email, password string, ipHash []byte) (User, string, error) {
+	row, err := s.q.GetUserByEmail(ctx, normalizeEmail(email))
+	if errors.Is(err, pgx.ErrNoRows) {
+		verifyDummy(password)
+		return User{}, "", ErrInvalidCredentials
+	}
+	if err != nil {
+		return User{}, "", fmt.Errorf("auth: load user: %w", err)
+	}
+	if !VerifyPassword(row.PasswordHash, password) {
+		return User{}, "", ErrInvalidCredentials
+	}
+
+	token, _, err := s.sessions.Create(ctx, row.ID, ipHash)
+	if err != nil {
+		return User{}, "", err
+	}
+	return toUser(row), token, nil
+}
+
+func (s *Service) Logout(ctx context.Context, token string) error {
+	if token == "" {
+		return nil
+	}
+	return s.sessions.Delete(ctx, token)
+}
+
+func (s *Service) UserFromToken(ctx context.Context, token string) (User, error) {
+	userID, err := s.sessions.UserID(ctx, token)
+	if err != nil {
+		return User{}, err
+	}
+	row, err := s.q.GetUserByID(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return User{}, ErrInvalidSession
+	}
+	if err != nil {
+		return User{}, fmt.Errorf("auth: load user: %w", err)
+	}
+	return toUser(row), nil
+}
+
+func toUser(row sqlcgen.User) User {
+	return User{
+		ID:            row.ID,
+		Email:         row.Email,
+		EmailVerified: row.EmailVerifiedAt != nil,
+	}
+}
+
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
+}
+
+func validEmail(email string) bool {
+	at := strings.IndexByte(email, '@')
+	return at > 0 && at < len(email)-1 && len(email) <= 254
+}
+
+func validPassword(password string) bool {
+	return len(password) >= 8 && len(password) <= 256
+}

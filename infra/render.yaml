@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: shortie-api
+    runtime: docker
+    plan: free
+    region: singapore
+    numInstances: 1
+    dockerContext: api
+    dockerfilePath: infra/Dockerfile
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: BASE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: ORIGIN_SECRET
+        sync: false
+      - key: IP_SALT
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: FROM_EMAIL
+        sync: false
+      - key: MIGRATE_ON_START
+        value: "false"

@@ -9,6 +9,8 @@ import (
 )
 
 type Querier interface {
+	ClickTotals(ctx context.Context, arg ClickTotalsParams) (ClickTotalsRow, error)
+	ClicksPerDay(ctx context.Context, arg ClicksPerDayParams) ([]ClicksPerDayRow, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteExpiredSessions(ctx context.Context) error
@@ -22,6 +24,9 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	InsertLink(ctx context.Context, arg InsertLinkParams) (Link, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
+	TopCountries(ctx context.Context, arg TopCountriesParams) ([]TopCountriesRow, error)
+	TopDevices(ctx context.Context, arg TopDevicesParams) ([]TopDevicesRow, error)
+	TopReferrers(ctx context.Context, arg TopReferrersParams) ([]TopReferrersRow, error)
 	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
 }
 

@@ -217,6 +217,18 @@ func (s *Service) Delete(ctx context.Context, userID, id int64) error {
 	return nil
 }
 
+// OwnerOf returns the user that owns a link, or ErrNotFound.
+func (s *Service) OwnerOf(ctx context.Context, id int64) (int64, error) {
+	row, err := s.q.GetLinkByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("links: owner: %w", err)
+	}
+	return row.UserID, nil
+}
+
 func (s *Service) Disable(ctx context.Context, slug string) error {
 	trimmed := strings.ToLower(strings.TrimSpace(slug))
 	_, err := s.q.DisableLinkBySlug(ctx, trimmed)

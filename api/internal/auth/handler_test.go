@@ -2,39 +2,21 @@ package auth_test
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/diyoanggara/shortie/api/internal/auth"
 	"github.com/diyoanggara/shortie/api/internal/config"
-	"github.com/diyoanggara/shortie/api/internal/db"
+	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
 )
 
 func setupHandler(t *testing.T) http.Handler {
 	t.Helper()
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
-	ctx := context.Background()
-	pool, err := db.Open(ctx, url)
-	if err != nil {
-		t.Fatalf("Open() error = %v", err)
-	}
-	t.Cleanup(pool.Close)
-	if err := db.Migrate(ctx, pool); err != nil {
-		t.Fatalf("Migrate() error = %v", err)
-	}
-	if _, err := pool.Exec(ctx, "TRUNCATE users, sessions RESTART IDENTITY CASCADE"); err != nil {
-		t.Fatalf("truncate error = %v", err)
-	}
-
-	svc := auth.NewService(db.New(pool), time.Now)
+	_, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
 	cfg := config.Config{BaseURL: "http://localhost:8080"}
 	return auth.NewHandler(svc, cfg)
 }

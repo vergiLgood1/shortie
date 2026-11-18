@@ -2,12 +2,11 @@ package analytics_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/diyoanggara/shortie/api/internal/analytics"
-	"github.com/diyoanggara/shortie/api/internal/db"
+	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
 	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
 )
 
@@ -36,24 +35,9 @@ func TestRecordNeverBlocksWhenFull(t *testing.T) {
 }
 
 func TestWorkerFlushesBatchToDatabase(t *testing.T) {
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	pool, q := dbtest.Setup(t)
 	ctx := context.Background()
-	pool, err := db.Open(ctx, url)
-	if err != nil {
-		t.Fatalf("Open() error = %v", err)
-	}
-	defer pool.Close()
-	if err := db.Migrate(ctx, pool); err != nil {
-		t.Fatalf("Migrate() error = %v", err)
-	}
-	if _, err := pool.Exec(ctx, "TRUNCATE users, links, clicks RESTART IDENTITY CASCADE"); err != nil {
-		t.Fatalf("truncate error = %v", err)
-	}
 
-	q := db.New(pool)
 	user, err := q.CreateUser(ctx, sqlcgen.CreateUserParams{Email: "clicks@shortie.test", PasswordHash: "x"})
 	if err != nil {
 		t.Fatalf("CreateUser() error = %v", err)

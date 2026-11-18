@@ -2,33 +2,18 @@ package auth_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/diyoanggara/shortie/api/internal/auth"
-	"github.com/diyoanggara/shortie/api/internal/db"
+	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
 )
 
 func TestLogoutInvalidatesSession(t *testing.T) {
-	url := os.Getenv("TEST_DATABASE_URL")
-	if url == "" {
-		t.Skip("TEST_DATABASE_URL not set")
-	}
+	_, q := dbtest.Setup(t)
 	ctx := context.Background()
-	pool, err := db.Open(ctx, url)
-	if err != nil {
-		t.Fatalf("Open() error = %v", err)
-	}
-	defer pool.Close()
-	if err := db.Migrate(ctx, pool); err != nil {
-		t.Fatalf("Migrate() error = %v", err)
-	}
-	if _, err := pool.Exec(ctx, "TRUNCATE users, sessions RESTART IDENTITY CASCADE"); err != nil {
-		t.Fatalf("truncate error = %v", err)
-	}
 
-	svc := auth.NewService(db.New(pool), time.Now)
+	svc := auth.NewService(q, time.Now)
 	user, token, err := svc.Signup(ctx, "logout@shortie.test", "rahasia123")
 	if err != nil {
 		t.Fatalf("Signup() error = %v", err)

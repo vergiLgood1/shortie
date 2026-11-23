@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -14,10 +15,22 @@ type credentials struct {
 	Password string `json:"password"`
 }
 
+// Option adjusts the auth handler without changing the common call site.
+type Option func(*handler)
+
+// WithSignupVerification sends a verification email after a new account is
+// created. Failures are logged by the callback; signup still succeeds.
+func WithSignupVerification(fn func(ctx context.Context, userID int64)) Option {
+	return func(h *handler) { h.onSignup = fn }
+}
+
 // NewHandler serves the JSON auth endpoints. CSRF protection arrives with the
 // middleware in the next task; today the handler is mounted behind it.
-func NewHandler(svc *Service, cfg config.Config) http.Handler {
+func NewHandler(svc *Service, cfg config.Config, opts ...Option) http.Handler {
 	h := &handler{svc: svc, secureCookie: strings.HasPrefix(cfg.BaseURL, "https://")}
+	for _, opt := range opts {
+		opt(h)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/auth/signup", h.signup)
 	mux.HandleFunc("POST /api/v1/auth/login", h.login)
@@ -28,6 +41,7 @@ func NewHandler(svc *Service, cfg config.Config) http.Handler {
 type handler struct {
 	svc          *Service
 	secureCookie bool
+	onSignup     func(ctx context.Context, userID int64)
 }
 
 func (h *handler) signup(w http.ResponseWriter, r *http.Request) {
@@ -49,6 +63,9 @@ func (h *handler) signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.onSignup != nil {
+		h.onSignup(r.Context(), user.ID)
+	}
 	h.setSessionCookie(w, token)
 	writeJSON(w, http.StatusCreated, map[string]any{"user": userPayload(user)})
 }

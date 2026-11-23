@@ -12,13 +12,16 @@ type Querier interface {
 	ClickTotals(ctx context.Context, arg ClickTotalsParams) (ClickTotalsRow, error)
 	ClicksPerDay(ctx context.Context, arg ClicksPerDayParams) ([]ClicksPerDayRow, error)
 	CreateBlockedDomain(ctx context.Context, arg CreateBlockedDomainParams) (BlockedDomain, error)
+	CreateEmailToken(ctx context.Context, arg CreateEmailTokenParams) (EmailToken, error)
 	CreateLinkReport(ctx context.Context, arg CreateLinkReportParams) (LinkReport, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteExpiredSessions(ctx context.Context) error
 	DeleteLink(ctx context.Context, arg DeleteLinkParams) (int64, error)
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash []byte) error
+	DeleteSessionsForUser(ctx context.Context, userID int64) error
 	DisableLinkBySlug(ctx context.Context, slug string) (Link, error)
+	GetEmailTokenByHash(ctx context.Context, tokenHash []byte) (EmailToken, error)
 	GetLinkByID(ctx context.Context, id int64) (Link, error)
 	GetLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetLinkIDBySlug(ctx context.Context, slug string) (int64, error)
@@ -29,11 +32,14 @@ type Querier interface {
 	ListBlockedDomains(ctx context.Context) ([]string, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
 	ListOpenReports(ctx context.Context, rowLimit int32) ([]ListOpenReportsRow, error)
+	MarkEmailTokenUsed(ctx context.Context, arg MarkEmailTokenUsedParams) (int64, error)
+	MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) error
 	ReconcileClickCount(ctx context.Context, slug string) (int64, error)
 	TopCountries(ctx context.Context, arg TopCountriesParams) ([]TopCountriesRow, error)
 	TopDevices(ctx context.Context, arg TopDevicesParams) ([]TopDevicesRow, error)
 	TopReferrers(ctx context.Context, arg TopReferrersParams) ([]TopReferrersRow, error)
 	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
+	UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error
 }
 
 var _ Querier = (*Queries)(nil)

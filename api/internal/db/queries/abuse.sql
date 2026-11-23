@@ -24,3 +24,10 @@ JOIN links l ON l.id = r.link_id
 WHERE r.resolved_at IS NULL
 ORDER BY r.created_at DESC
 LIMIT sqlc.arg(row_limit);
+
+-- name: ReconcileClickCount :one
+UPDATE links
+SET click_count = (SELECT count(*) FROM clicks WHERE clicks.link_id = links.id),
+    updated_at  = now()
+WHERE slug = sqlc.arg(slug)
+RETURNING click_count;

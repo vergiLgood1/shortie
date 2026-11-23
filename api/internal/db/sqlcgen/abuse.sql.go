@@ -141,3 +141,18 @@ func (q *Queries) ListOpenReports(ctx context.Context, rowLimit int32) ([]ListOp
 	}
 	return items, nil
 }
+
+const reconcileClickCount = `-- name: ReconcileClickCount :one
+UPDATE links
+SET click_count = (SELECT count(*) FROM clicks WHERE clicks.link_id = links.id),
+    updated_at  = now()
+WHERE slug = $1
+RETURNING click_count
+`
+
+func (q *Queries) ReconcileClickCount(ctx context.Context, slug string) (int64, error) {
+	row := q.db.QueryRow(ctx, reconcileClickCount, slug)
+	var click_count int64
+	err := row.Scan(&click_count)
+	return click_count, err
+}

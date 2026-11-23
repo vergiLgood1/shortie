@@ -29,6 +29,7 @@ type Querier interface {
 	ListBlockedDomains(ctx context.Context) ([]string, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
 	ListOpenReports(ctx context.Context, rowLimit int32) ([]ListOpenReportsRow, error)
+	ReconcileClickCount(ctx context.Context, slug string) (int64, error)
 	TopCountries(ctx context.Context, arg TopCountriesParams) ([]TopCountriesRow, error)
 	TopDevices(ctx context.Context, arg TopDevicesParams) ([]TopDevicesRow, error)
 	TopReferrers(ctx context.Context, arg TopReferrersParams) ([]TopReferrersRow, error)

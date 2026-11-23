@@ -11,6 +11,8 @@ import (
 type Querier interface {
 	ClickTotals(ctx context.Context, arg ClickTotalsParams) (ClickTotalsRow, error)
 	ClicksPerDay(ctx context.Context, arg ClicksPerDayParams) ([]ClicksPerDayRow, error)
+	CreateBlockedDomain(ctx context.Context, arg CreateBlockedDomainParams) (BlockedDomain, error)
+	CreateLinkReport(ctx context.Context, arg CreateLinkReportParams) (LinkReport, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	DeleteExpiredSessions(ctx context.Context) error
@@ -19,11 +21,14 @@ type Querier interface {
 	DisableLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetLinkByID(ctx context.Context, id int64) (Link, error)
 	GetLinkBySlug(ctx context.Context, slug string) (Link, error)
+	GetLinkIDBySlug(ctx context.Context, slug string) (int64, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	InsertLink(ctx context.Context, arg InsertLinkParams) (Link, error)
+	ListBlockedDomains(ctx context.Context) ([]string, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
+	ListOpenReports(ctx context.Context, rowLimit int32) ([]ListOpenReportsRow, error)
 	TopCountries(ctx context.Context, arg TopCountriesParams) ([]TopCountriesRow, error)
 	TopDevices(ctx context.Context, arg TopDevicesParams) ([]TopDevicesRow, error)
 	TopReferrers(ctx context.Context, arg TopReferrersParams) ([]TopReferrersRow, error)

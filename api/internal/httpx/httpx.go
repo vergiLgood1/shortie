@@ -12,6 +12,6 @@ type Deps struct {
 // NewRouter wires every route the service serves.
 func NewRouter(deps Deps) http.Handler {
 	mux := http.NewServeMux()
-	mux.Handle("GET /health", health(deps.Version))
+	mux.Handle("GET /health", HealthHandler(deps.Version))
 	return mux
 }

@@ -1,0 +1,138 @@
+// Package server assembles every route and middleware into one handler. It
+// lives outside httpx because the feature packages import httpx for the user
+// context, and httpx must not import them back.
+package server
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/diyoanggara/shortie/api/internal/abuse"
+	"github.com/diyoanggara/shortie/api/internal/analytics"
+	"github.com/diyoanggara/shortie/api/internal/auth"
+	"github.com/diyoanggara/shortie/api/internal/config"
+	"github.com/diyoanggara/shortie/api/internal/httpx"
+	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/diyoanggara/shortie/api/internal/redirect"
+)
+
+// Deps is everything the router needs. main builds it once at boot.
+type Deps struct {
+	Version     string
+	Config      config.Config
+	Logger      *slog.Logger
+	Auth        *auth.Service
+	Links       *links.Service
+	Stats       *analytics.StatsService
+	Recorder    *analytics.Recorder
+	EmailFlows  *auth.EmailFlows
+	Abuse       *abuse.Service
+	Cache       *links.Cache
+	RedirectURL links.Store
+}
+
+// NewRouter wires routes and middleware.
+func NewRouter(d Deps) http.Handler {
+	mux := http.NewServeMux()
+
+	authHandler := auth.NewHandler(d.Auth, d.Config,
+		auth.WithEmailFlows(d.EmailFlows),
+		auth.WithSignupVerification(func(ctx context.Context, userID int64) {
+			if err := d.EmailFlows.SendVerification(ctx, userID); err != nil {
+				d.Logger.Error("verification email failed", "error", err, "user_id", userID)
+			}
+		}),
+	)
+
+	linksHandler := httpx.RequireUser(d.Auth)(links.NewHandler(d.Links))
+	statsHandler := httpx.RequireUser(d.Auth)(analytics.NewHandler(d.Stats, d.Links))
+	abuseHandler := abuse.NewHandler(d.Abuse)
+
+	authLimit := httpx.NewLimiter(10, time.Minute)
+	resetLimit := httpx.NewLimiter(5, time.Hour)
+	reportLimit := httpx.NewLimiter(5, time.Hour)
+
+	mux.Handle("/api/v1/auth/signup", authLimit.Handler(authHandler))
+	mux.Handle("/api/v1/auth/login", authLimit.Handler(authHandler))
+	mux.Handle("/api/v1/auth/password/reset", resetLimit.Handler(authHandler))
+	mux.Handle("/api/v1/auth/password/reset/confirm", resetLimit.Handler(authHandler))
+	mux.Handle("/api/v1/auth/", authHandler)
+
+	mux.Handle("GET /api/v1/links/{id}/stats", statsHandler)
+	mux.Handle("/api/v1/links", linksHandler)
+	mux.Handle("/api/v1/links/", linksHandler)
+
+	mux.Handle("POST /api/v1/report", reportLimit.Handler(abuseHandler))
+	mux.Handle("GET /report", abuseHandler)
+
+	redirectHandler := redirect.New(d.RedirectURL, d.Cache, func(linkID int64, r *http.Request) {
+		country := r.Header.Get("CF-IPCountry")
+		if country == "XX" {
+			country = ""
+		}
+		device, isBot := classify(r.UserAgent())
+		d.Recorder.Record(analytics.Event{
+			LinkID:       linkID,
+			At:           time.Now().UTC(),
+			ReferrerHost: referrerHost(r.Referer()),
+			Country:      country,
+			DeviceClass:  device,
+			IsBot:        isBot,
+		})
+	})
+	mux.Handle("GET /{slug}", redirectHandler)
+
+	// RealIP sits outside AccessLog so the log line carries the hashed client
+	// key; RequireOrigin sits inside it so blocked requests are still logged.
+	app := httpx.RequestID(
+		httpx.RealIP(d.Config)(
+			httpx.AccessLog(d.Logger)(
+				httpx.RequireOrigin(d.Config)(mux),
+			),
+		),
+	)
+
+	// Health sits outside the guarded chain: the platform health check reaches
+	// the origin directly and cannot carry the Cloudflare secret.
+	root := http.NewServeMux()
+	root.Handle("GET /health", httpx.HealthHandler(d.Version))
+	root.Handle("/", app)
+	return root
+}
+
+func referrerHost(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	parsed, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	return strings.ToLower(parsed.Hostname())
+}
+
+// classify buckets a user agent coarsely. Anything that announces itself as an
+// automated client is kept out of the human totals.
+func classify(ua string) (device string, isBot bool) {
+	l := strings.ToLower(ua)
+	if l == "" {
+		return "unknown", false
+	}
+	for _, marker := range []string{"bot", "crawler", "spider", "curl/", "wget", "python-requests", "headlesschrome", "go-http-client"} {
+		if strings.Contains(l, marker) {
+			return "bot", true
+		}
+	}
+	switch {
+	case strings.Contains(l, "ipad"), strings.Contains(l, "tablet"):
+		return "tablet", false
+	case strings.Contains(l, "android"), strings.Contains(l, "iphone"), strings.Contains(l, "mobile"):
+		return "mobile", false
+	default:
+		return "desktop", false
+	}
+}

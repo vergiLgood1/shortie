@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/diyoanggara/shortie/api/internal/auth"
+	"github.com/diyoanggara/shortie/api/internal/config"
 	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
 	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
 	"github.com/diyoanggara/shortie/api/internal/mailer"
@@ -123,7 +124,7 @@ func TestResetRequestAnswers202ForKnownAndUnknownEmail(t *testing.T) {
 		t.Fatalf("Signup() error = %v", err)
 	}
 
-	h := auth.NewEmailHandler(flows)
+	h := auth.NewHandler(svc, config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
 	for _, email := range []string{"known@shortie.test", "unknown@shortie.test"} {
 		body, _ := json.Marshal(map[string]string{"email": email})
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password/reset", bytes.NewReader(body))

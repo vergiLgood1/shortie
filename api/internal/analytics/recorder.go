@@ -60,11 +60,11 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 	defer ticker.Stop()
 
 	batch := make([]Event, 0, batchSize)
-	flush := func() {
+	flush := func(flushCtx context.Context) {
 		if len(batch) == 0 {
 			return
 		}
-		if err := r.flush(ctx, pool, batch); err != nil {
+		if err := r.flush(flushCtx, pool, batch); err != nil {
 			slog.Error("click flush failed", "error", err, "events", len(batch))
 		}
 		batch = batch[:0]
@@ -73,15 +73,19 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 	for {
 		select {
 		case <-ctx.Done():
-			flush()
+			// The shutdown context is already canceled; give the last batch its
+			// own deadline so a deploy does not silently drop clicks.
+			flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			flush(flushCtx)
+			cancel()
 			return
 		case e := <-r.ch:
 			batch = append(batch, e)
 			if len(batch) >= batchSize {
-				flush()
+				flush(ctx)
 			}
 		case <-ticker.C:
-			flush()
+			flush(ctx)
 		}
 	}
 }

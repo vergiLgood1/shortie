@@ -1,0 +1,144 @@
+package server_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/diyoanggara/shortie/api/internal/abuse"
+	"github.com/diyoanggara/shortie/api/internal/analytics"
+	"github.com/diyoanggara/shortie/api/internal/auth"
+	"github.com/diyoanggara/shortie/api/internal/config"
+	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
+	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/diyoanggara/shortie/api/internal/mailer"
+	"github.com/diyoanggara/shortie/api/internal/server"
+)
+
+func newRouter(t *testing.T) (http.Handler, *mailer.Fake, context.Context) {
+	t.Helper()
+	pool, q := dbtest.Setup(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	cfg := config.Config{BaseURL: "http://localhost:8080", IPSalt: "test-salt"}
+	cache := links.NewCache(64, time.Minute)
+	recorder := analytics.NewRecorder(64)
+	go recorder.Run(ctx, pool)
+	t.Cleanup(func() { time.Sleep(120 * time.Millisecond) })
+
+	fake := &mailer.Fake{}
+	authSvc := auth.NewService(q, time.Now)
+
+	handler := server.NewRouter(server.Deps{
+		Version:     "test",
+		Config:      cfg,
+		Logger:      slog.New(slog.NewTextHandler(testWriter{t}, nil)),
+		Auth:        authSvc,
+		Links:       links.NewService(q, cache, abuse.NewBlocklist(q, time.Minute)),
+		Stats:       analytics.NewStatsService(q),
+		Recorder:    recorder,
+		EmailFlows:  auth.NewEmailFlows(q, fake, cfg.BaseURL, time.Now),
+		Abuse:       abuse.NewService(q),
+		Cache:       cache,
+		RedirectURL: links.NewDBStore(q),
+	})
+	return handler, fake, ctx
+}
+
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Log(strings.TrimSpace(string(p)))
+	return len(p), nil
+}
+
+func do(t *testing.T, h http.Handler, req *http.Request) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
+	h, fake, _ := newRouter(t)
+
+	health := do(t, h, httptest.NewRequest(http.MethodGet, "/health", nil))
+	if health.Code != http.StatusOK {
+		t.Fatalf("/health = %d, want 200", health.Code)
+	}
+
+	body, _ := json.Marshal(map[string]string{"email": "flow@shortie.test", "password": "rahasia123"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	signup := do(t, h, req)
+	if signup.Code != http.StatusCreated {
+		t.Fatalf("signup = %d, want 201: %s", signup.Code, signup.Body)
+	}
+	if fake.Messages() != 1 {
+		t.Fatalf("verification emails = %d, want 1", fake.Messages())
+	}
+
+	var cookie *http.Cookie
+	for _, c := range signup.Result().Cookies() {
+		if c.Name == auth.SessionCookieName {
+			cookie = c
+		}
+	}
+	if cookie == nil {
+		t.Fatal("signup response has no session cookie")
+	}
+
+	create, _ := json.Marshal(map[string]string{"destination": "https://example.test/launch", "slug": "launch"})
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/links", bytes.NewReader(create))
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(cookie)
+	created := do(t, h, req)
+	if created.Code != http.StatusCreated {
+		t.Fatalf("create link = %d, want 201: %s", created.Code, created.Body)
+	}
+
+	redirectRec := do(t, h, httptest.NewRequest(http.MethodGet, "/launch", nil))
+	if redirectRec.Code != http.StatusFound {
+		t.Fatalf("redirect = %d, want 302", redirectRec.Code)
+	}
+	if got := redirectRec.Header().Get("Location"); got != "https://example.test/launch" {
+		t.Fatalf("Location = %q, want the destination", got)
+	}
+	if got := redirectRec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
+
+	var payload struct {
+		Link struct {
+			ID int64 `json:"id"`
+		} `json:"link"`
+	}
+	if err := json.Unmarshal(created.Body.Bytes(), &payload); err != nil {
+		t.Fatalf("decode create response: %v", err)
+	}
+	linkID := payload.Link.ID
+
+	statsPath := "/api/v1/links/" + strconv.FormatInt(linkID, 10) + "/stats?range=7d"
+	req = httptest.NewRequest(http.MethodGet, statsPath, nil)
+	req.AddCookie(cookie)
+	stats := do(t, h, req)
+	if stats.Code != http.StatusOK {
+		t.Fatalf("stats = %d, want 200: %s", stats.Code, stats.Body)
+	}
+	if !strings.Contains(stats.Body.String(), `"total"`) {
+		t.Fatalf("stats body = %s, want a total field", stats.Body)
+	}
+
+	animated := do(t, h, httptest.NewRequest(http.MethodGet, "/missing-slug", nil))
+	if animated.Code != http.StatusNotFound {
+		t.Fatalf("unknown slug = %d, want 404", animated.Code)
+	}
+}

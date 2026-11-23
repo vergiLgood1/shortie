@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"html/template"
 	"net/http"
 	"strings"
 
@@ -24,6 +25,12 @@ func WithSignupVerification(fn func(ctx context.Context, userID int64)) Option {
 	return func(h *handler) { h.onSignup = fn }
 }
 
+// WithEmailFlows mounts the routes reached from an email link: verification and
+// password reset.
+func WithEmailFlows(flows *EmailFlows) Option {
+	return func(h *handler) { h.flows = flows }
+}
+
 // NewHandler serves the JSON auth endpoints. CSRF protection arrives with the
 // middleware in the next task; today the handler is mounted behind it.
 func NewHandler(svc *Service, cfg config.Config, opts ...Option) http.Handler {
@@ -35,11 +42,20 @@ func NewHandler(svc *Service, cfg config.Config, opts ...Option) http.Handler {
 	mux.HandleFunc("POST /api/v1/auth/signup", h.signup)
 	mux.HandleFunc("POST /api/v1/auth/login", h.login)
 	mux.HandleFunc("POST /api/v1/auth/logout", h.logout)
+
+	if h.flows != nil {
+		eh := &emailHandler{flows: h.flows, page: template.Must(template.New("email").Parse(emailPage))}
+		mux.HandleFunc("GET /api/v1/auth/verify", eh.verify)
+		mux.HandleFunc("POST /api/v1/auth/password/reset", eh.requestReset)
+		mux.HandleFunc("GET /api/v1/auth/password/reset/confirm", eh.resetForm)
+		mux.HandleFunc("POST /api/v1/auth/password/reset/confirm", eh.resetSubmit)
+	}
 	return mux
 }
 
 type handler struct {
 	svc          *Service
+	flows        *EmailFlows
 	secureCookie bool
 	onSignup     func(ctx context.Context, userID int64)
 }

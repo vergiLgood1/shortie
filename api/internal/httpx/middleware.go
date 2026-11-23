@@ -19,6 +19,7 @@ const (
 	ctxClientIP ctxKey = iota
 	ctxClientKey
 	ctxUser
+	ctxRequestID
 )
 
 // ClientIP is the address the app trusts, taken from Cloudflare only when the

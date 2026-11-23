@@ -8,18 +8,6 @@ import (
 	"strings"
 )
 
-// NewEmailHandler serves the routes reached from an email link. The pages are
-// deliberately plain: they exist so a link works before the styled site ships.
-func NewEmailHandler(flows *EmailFlows) http.Handler {
-	h := &emailHandler{flows: flows, page: template.Must(template.New("email").Parse(emailPage))}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/auth/verify", h.verify)
-	mux.HandleFunc("POST /api/v1/auth/password/reset", h.requestReset)
-	mux.HandleFunc("GET /api/v1/auth/password/reset/confirm", h.resetForm)
-	mux.HandleFunc("POST /api/v1/auth/password/reset/confirm", h.resetSubmit)
-	return mux
-}
-
 type emailHandler struct {
 	flows *EmailFlows
 	page  *template.Template

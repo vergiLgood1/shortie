@@ -110,11 +110,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	link, err := h.svc.Update(r.Context(), user.ID, id, UpdateInput{
-		Destination: in.Destination,
-		Title:       in.Title,
-		Disabled:    in.Disabled,
-	})
+	link, err := h.svc.Update(r.Context(), user.ID, id, UpdateInput(in))
 	if err != nil {
 		writeLinkError(w, err)
 		return

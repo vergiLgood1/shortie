@@ -21,7 +21,9 @@ localhost.
 ## Deploy
 
 1. Push to `main`. CI runs vet, staticcheck, `go test -race`, and a Docker build.
-2. The deploy job calls the Render deploy hook. Nothing else deploys.
+2. The deploy job calls the Render deploy hook. Nothing else deploys. If the
+   `RENDER_DEPLOY_HOOK_URL` secret is unset the job logs a skip and stays green,
+   so CI passes before the Render service exists.
 3. Watch `/health` until it answers `{"status":"ok"}`. The endpoint never touches
    the database, so it stays green while Neon wakes up.
 4. If the release ships a migration, set `MIGRATE_ON_START=true` for that deploy

@@ -83,7 +83,7 @@ func (h *handler) signup(w http.ResponseWriter, r *http.Request) {
 		h.onSignup(r.Context(), user.ID)
 	}
 	h.setSessionCookie(w, token)
-	writeJSON(w, http.StatusCreated, map[string]any{"user": userPayload(user)})
+	writeJSON(w, http.StatusCreated, map[string]any{"user": UserPayload(user)})
 }
 
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
@@ -103,7 +103,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.setSessionCookie(w, token)
-	writeJSON(w, http.StatusOK, map[string]any{"user": userPayload(user)})
+	writeJSON(w, http.StatusOK, map[string]any{"user": UserPayload(user)})
 }
 
 func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
@@ -138,7 +138,7 @@ func (h *handler) setSessionCookie(w http.ResponseWriter, token string) {
 	})
 }
 
-func userPayload(u User) map[string]any {
+func UserPayload(u User) map[string]any {
 	return map[string]any{
 		"id":             u.ID,
 		"email":          u.Email,

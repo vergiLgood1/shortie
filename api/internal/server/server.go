@@ -5,6 +5,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -62,6 +63,7 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("/api/v1/auth/password/reset/confirm", resetLimit.Handler(authHandler))
 	mux.Handle("/api/v1/auth/", authHandler)
 
+	mux.Handle("GET /api/v1/auth/me", httpx.RequireUser(d.Auth)(http.HandlerFunc(me)))
 	mux.Handle("GET /api/v1/links/{id}/stats", statsHandler)
 	mux.Handle("/api/v1/links", linksHandler)
 	mux.Handle("/api/v1/links/", linksHandler)
@@ -102,6 +104,20 @@ func NewRouter(d Deps) http.Handler {
 	root.Handle("GET /health", httpx.HealthHandler(d.Version))
 	root.Handle("/", app)
 	return root
+}
+
+// me reports who the session belongs to. The dashboard reads email_verified
+// from here to decide whether to show the reminder banner.
+func me(w http.ResponseWriter, r *http.Request) {
+	user, ok := httpx.UserFrom(r.Context())
+	if !ok {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		_, _ = w.Write([]byte(`{"error":{"code":"unauthorized","message":"sign in required"}}`))
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"user": auth.UserPayload(user)})
 }
 
 func referrerHost(raw string) string {

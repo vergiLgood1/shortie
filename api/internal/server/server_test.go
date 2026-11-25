@@ -142,3 +142,57 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 		t.Fatalf("unknown slug = %d, want 404", animated.Code)
 	}
 }
+
+func TestMeRequiresSessionAndReturnsVerificationFlag(t *testing.T) {
+	h, _, _ := newRouter(t)
+
+	anon := do(t, h, httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil))
+	if anon.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous /me = %d, want 401", anon.Code)
+	}
+
+	cookie := signupCookie(t, h, "me@shortie.test")
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	req.AddCookie(cookie)
+	rec := do(t, h, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/me = %d, want 200: %s", rec.Code, rec.Body)
+	}
+
+	var body struct {
+		User map[string]any `json:"user"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode /me: %v", err)
+	}
+	if body.User["email"] != "me@shortie.test" {
+		t.Fatalf("email = %v, want me@shortie.test", body.User["email"])
+	}
+	if body.User["email_verified"] != false {
+		t.Fatalf("email_verified = %v, want false before verification", body.User["email_verified"])
+	}
+	for _, leaked := range []string{"password_hash", "token_hash", "ip_hash"} {
+		if _, ok := body.User[leaked]; ok {
+			t.Fatalf("/me leaked %s", leaked)
+		}
+	}
+}
+
+func signupCookie(t *testing.T, h http.Handler, email string) *http.Cookie {
+	t.Helper()
+	body, _ := json.Marshal(map[string]string{"email": email, "password": "rahasia123"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	rec := do(t, h, req)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("signup %s = %d: %s", email, rec.Code, rec.Body)
+	}
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == auth.SessionCookieName {
+			return c
+		}
+	}
+	t.Fatalf("signup %s set no session cookie", email)
+	return nil
+}

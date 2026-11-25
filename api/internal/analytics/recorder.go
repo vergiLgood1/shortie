@@ -21,8 +21,9 @@ type Event struct {
 }
 
 const (
-	batchSize     = 200
-	flushInterval = 2 * time.Second
+	batchSize      = 200
+	flushInterval  = 2 * time.Second
+	reportInterval = time.Hour
 )
 
 // Recorder accepts clicks without ever blocking the redirect path. When the
@@ -54,10 +55,24 @@ func (r *Recorder) Dropped() uint64 {
 	return r.dropped.Load()
 }
 
+// logDropped reports a new drop total once, and returns it so the caller can
+// remember what it already reported.
+func logDropped(logger *slog.Logger, prev, cur uint64) uint64 {
+	if cur <= prev {
+		return prev
+	}
+	logger.Warn("clicks dropped", "dropped", cur-prev, "total", cur)
+	return cur
+}
+
 // Run flushes batches until ctx is done. Call it in its own goroutine.
 func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 	ticker := time.NewTicker(flushInterval)
 	defer ticker.Stop()
+
+	report := time.NewTicker(reportInterval)
+	defer report.Stop()
+	lastDropped := r.Dropped()
 
 	batch := make([]Event, 0, batchSize)
 	flush := func(flushCtx context.Context) {
@@ -78,6 +93,9 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 			flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			flush(flushCtx)
 			cancel()
+			if final := r.Dropped(); final > 0 {
+				slog.Warn("clicks dropped at shutdown", "total", final)
+			}
 			return
 		case e := <-r.ch:
 			batch = append(batch, e)
@@ -86,6 +104,8 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 			}
 		case <-ticker.C:
 			flush(ctx)
+		case <-report.C:
+			lastDropped = logDropped(slog.Default(), lastDropped, r.Dropped())
 		}
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -195,4 +196,63 @@ func signupCookie(t *testing.T, h http.Handler, email string) *http.Cookie {
 	}
 	t.Fatalf("signup %s set no session cookie", email)
 	return nil
+}
+
+var emailTokenPattern = regexp.MustCompile(`token=([A-Za-z0-9_-]+)`)
+
+func tokenFromMessage(t *testing.T, html string) string {
+	t.Helper()
+	m := emailTokenPattern.FindStringSubmatch(html)
+	if len(m) != 2 {
+		t.Fatalf("email has no token link: %q", html)
+	}
+	return m[1]
+}
+
+func TestResendVerificationIsSessionBoundRateLimitedAndIdempotent(t *testing.T) {
+	h, fake, _ := newRouter(t)
+
+	anon := do(t, h, httptest.NewRequest(http.MethodPost, "/api/v1/auth/verify/resend", nil))
+	if anon.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous resend = %d, want 401", anon.Code)
+	}
+
+	cookie := signupCookie(t, h, "resend@shortie.test")
+	if fake.Messages() != 1 {
+		t.Fatalf("signup emails = %d, want 1", fake.Messages())
+	}
+
+	post := func() int {
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/verify/resend", nil)
+		req.AddCookie(cookie)
+		return do(t, h, req).Code
+	}
+
+	if code := post(); code != http.StatusNoContent {
+		t.Fatalf("first resend = %d, want 204", code)
+	}
+	if fake.Messages() != 2 {
+		t.Fatalf("emails after resend = %d, want 2", fake.Messages())
+	}
+
+	token := tokenFromMessage(t, fake.LastMessage().HTML)
+	verify := do(t, h, httptest.NewRequest(http.MethodGet, "/api/v1/auth/verify?token="+token, nil))
+	if verify.Code != http.StatusOK {
+		t.Fatalf("verify = %d, want 200: %s", verify.Code, verify.Body)
+	}
+
+	if code := post(); code != http.StatusNoContent {
+		t.Fatalf("resend after verification = %d, want 204", code)
+	}
+	if fake.Messages() != 2 {
+		t.Fatalf("emails after verified resend = %d, want 2, no new mail", fake.Messages())
+	}
+
+	// Third request still fits the quota; the fourth must be refused.
+	if code := post(); code != http.StatusNoContent {
+		t.Fatalf("third resend = %d, want 204", code)
+	}
+	if code := post(); code != http.StatusTooManyRequests {
+		t.Fatalf("fourth resend = %d, want 429", code)
+	}
 }

@@ -56,6 +56,7 @@ func NewRouter(d Deps) http.Handler {
 	authLimit := httpx.NewLimiter(10, time.Minute)
 	resetLimit := httpx.NewLimiter(5, time.Hour)
 	reportLimit := httpx.NewLimiter(5, time.Hour)
+	resendLimit := httpx.NewLimiter(3, time.Hour)
 
 	mux.Handle("/api/v1/auth/signup", authLimit.Handler(authHandler))
 	mux.Handle("/api/v1/auth/login", authLimit.Handler(authHandler))
@@ -64,6 +65,25 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("/api/v1/auth/", authHandler)
 
 	mux.Handle("GET /api/v1/auth/me", httpx.RequireUser(d.Auth)(http.HandlerFunc(me)))
+	// RequireUser sits outside the limiter so an anonymous caller cannot burn a
+	// signed-in user's quota.
+	mux.Handle("POST /api/v1/auth/verify/resend", httpx.RequireUser(d.Auth)(resendLimit.Handler(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			user, ok := httpx.UserFrom(r.Context())
+			if !ok {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			if err := d.EmailFlows.SendVerification(r.Context(), user.ID); err != nil {
+				d.Logger.Error("resend verification failed", "error", err, "user_id", user.ID)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusInternalServerError)
+				_, _ = w.Write([]byte(`{"error":{"code":"internal","message":"could not send the email"}}`))
+				return
+			}
+			w.WriteHeader(http.StatusNoContent)
+		}),
+	)))
 	mux.Handle("GET /api/v1/links/{id}/stats", statsHandler)
 	mux.Handle("/api/v1/links", linksHandler)
 	mux.Handle("/api/v1/links/", linksHandler)

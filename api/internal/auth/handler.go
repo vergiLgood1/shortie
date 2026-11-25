@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/diyoanggara/shortie/api/internal/config"
+	"github.com/vergiLgood1/shortie/api/internal/config"
 )
 
 type credentials struct {

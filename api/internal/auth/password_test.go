@@ -3,7 +3,7 @@ package auth_test
 import (
 	"testing"
 
-	"github.com/diyoanggara/shortie/api/internal/auth"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
 )
 
 func TestArgon2idRoundTrip(t *testing.T) {

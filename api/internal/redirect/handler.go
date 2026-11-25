@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/links"
 )
 
 // ClickFunc is called after the response headers are set, so recording a click

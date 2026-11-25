@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/analytics"
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/analytics"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 func TestRecordNeverBlocksWhenFull(t *testing.T) {

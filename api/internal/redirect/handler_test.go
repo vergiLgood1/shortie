@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/links"
-	"github.com/diyoanggara/shortie/api/internal/redirect"
+	"github.com/vergiLgood1/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/redirect"
 )
 
 type fakeStore struct {

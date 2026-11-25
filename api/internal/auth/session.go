@@ -11,7 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 const SessionCookieName = "shortie_session"

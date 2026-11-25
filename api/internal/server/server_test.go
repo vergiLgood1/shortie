@@ -13,14 +13,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/abuse"
-	"github.com/diyoanggara/shortie/api/internal/analytics"
-	"github.com/diyoanggara/shortie/api/internal/auth"
-	"github.com/diyoanggara/shortie/api/internal/config"
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
-	"github.com/diyoanggara/shortie/api/internal/links"
-	"github.com/diyoanggara/shortie/api/internal/mailer"
-	"github.com/diyoanggara/shortie/api/internal/server"
+	"github.com/vergiLgood1/shortie/api/internal/abuse"
+	"github.com/vergiLgood1/shortie/api/internal/analytics"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
+	"github.com/vergiLgood1/shortie/api/internal/config"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/mailer"
+	"github.com/vergiLgood1/shortie/api/internal/server"
 )
 
 func newRouter(t *testing.T, mutators ...func(*server.Deps)) (http.Handler, *mailer.Fake, context.Context) {

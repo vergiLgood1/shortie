@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
 )
 
 func TestLogDroppedOnlyWarnsOnIncrease(t *testing.T) {

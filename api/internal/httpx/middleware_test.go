@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/config"
-	"github.com/diyoanggara/shortie/api/internal/httpx"
+	"github.com/vergiLgood1/shortie/api/internal/config"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
 )
 
 func TestRealIPIgnoresSpoofedHeader(t *testing.T) {

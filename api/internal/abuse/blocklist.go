@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 // Blocklist keeps the blocked domains in memory and refreshes them on a timer.

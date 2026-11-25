@@ -12,8 +12,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
-	"github.com/diyoanggara/shortie/api/internal/mailer"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/mailer"
 )
 
 const (

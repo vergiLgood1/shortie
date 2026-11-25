@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
-	"github.com/diyoanggara/shortie/api/internal/httpx"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
 )
 
 // DayCount is one UTC day bucket.

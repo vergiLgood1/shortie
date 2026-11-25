@@ -10,12 +10,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/diyoanggara/shortie/api/internal/analytics"
-	"github.com/diyoanggara/shortie/api/internal/auth"
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
-	"github.com/diyoanggara/shortie/api/internal/httpx"
-	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/analytics"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
+	"github.com/vergiLgood1/shortie/api/internal/links"
 )
 
 func seedLink(t *testing.T, q *sqlcgen.Queries, slug string) (int64, int64) {

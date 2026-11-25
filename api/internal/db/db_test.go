@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 func TestMigrateAndInsertLink(t *testing.T) {

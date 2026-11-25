@@ -3,7 +3,7 @@ package config_test
 import (
 	"testing"
 
-	"github.com/diyoanggara/shortie/api/internal/config"
+	"github.com/vergiLgood1/shortie/api/internal/config"
 )
 
 func TestLoadRequiresDatabaseURL(t *testing.T) {

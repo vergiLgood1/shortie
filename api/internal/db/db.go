@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/pressly/goose/v3"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 //go:embed migrations/*.sql

@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"net/url"
 
-	"github.com/diyoanggara/shortie/api/internal/auth"
-	"github.com/diyoanggara/shortie/api/internal/config"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
+	"github.com/vergiLgood1/shortie/api/internal/config"
 )
 
 type ctxKey int

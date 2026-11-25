@@ -12,13 +12,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/abuse"
-	"github.com/diyoanggara/shortie/api/internal/analytics"
-	"github.com/diyoanggara/shortie/api/internal/auth"
-	"github.com/diyoanggara/shortie/api/internal/config"
-	"github.com/diyoanggara/shortie/api/internal/httpx"
-	"github.com/diyoanggara/shortie/api/internal/links"
-	"github.com/diyoanggara/shortie/api/internal/redirect"
+	"github.com/vergiLgood1/shortie/api/internal/abuse"
+	"github.com/vergiLgood1/shortie/api/internal/analytics"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
+	"github.com/vergiLgood1/shortie/api/internal/config"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
+	"github.com/vergiLgood1/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/redirect"
 )
 
 // Deps is everything the router needs. main builds it once at boot.

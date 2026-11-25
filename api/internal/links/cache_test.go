@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/links"
 )
 
 func TestCacheDeleteIsImmediate(t *testing.T) {

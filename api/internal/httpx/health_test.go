@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/diyoanggara/shortie/api/internal/httpx"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
 )
 
 func TestHealthNoDB(t *testing.T) {

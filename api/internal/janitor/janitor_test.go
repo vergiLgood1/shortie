@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
-	"github.com/diyoanggara/shortie/api/internal/janitor"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/janitor"
 )
 
 func TestSweepRemovesOnlyDeadRows(t *testing.T) {

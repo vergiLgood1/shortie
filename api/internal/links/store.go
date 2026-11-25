@@ -7,7 +7,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 // Store resolves a slug to a live link. Disabled and deleted links are misses.

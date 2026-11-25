@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/auth"
-	"github.com/diyoanggara/shortie/api/internal/db/dbtest"
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
-	"github.com/diyoanggara/shortie/api/internal/httpx"
-	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
+	"github.com/vergiLgood1/shortie/api/internal/links"
 )
 
 type allowAll struct{}

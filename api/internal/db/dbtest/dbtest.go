@@ -10,8 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/diyoanggara/shortie/api/internal/db"
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/db"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 const lockID int64 = 728_181_001

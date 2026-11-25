@@ -11,8 +11,8 @@ import (
 	"text/tabwriter"
 	"time"
 
-	"github.com/diyoanggara/shortie/api/internal/db/sqlcgen"
-	"github.com/diyoanggara/shortie/api/internal/links"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/links"
 )
 
 // Deps is what a command needs. Out is an io.Writer so tests can read the

@@ -1,4 +1,4 @@
-module github.com/diyoanggara/shortie/api
+module github.com/vergiLgood1/shortie/api
 
 go 1.27.1
 

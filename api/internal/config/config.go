@@ -2,6 +2,8 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"net/url"
 	"os"
 )
 
@@ -40,5 +42,26 @@ func Load() (Config, error) {
 		return Config{}, errors.New("config: IP_SALT is required")
 	}
 
+	base, err := url.Parse(cfg.BaseURL)
+	if cfg.BaseURL == "" || err != nil || base.Host == "" || (base.Scheme != "http" && base.Scheme != "https") {
+		return Config{}, errors.New("config: BASE_URL must be an absolute http or https url")
+	}
+
+	// Behind Cloudflare every request arrives from the same proxy address.
+	// Without the shared secret RealIP cannot trust CF-Connecting-IP, so every
+	// client would share one rate-limit bucket. Local development skips it.
+	if cfg.OriginSecret == "" && !isLoopback(base.Hostname()) {
+		return Config{}, fmt.Errorf("config: ORIGIN_SECRET is required when BASE_URL is %s", base.Host)
+	}
+
 	return cfg, nil
+}
+
+// isLoopback reports whether host names this machine.
+func isLoopback(host string) bool {
+	switch host {
+	case "localhost", "127.0.0.1", "::1":
+		return true
+	}
+	return false
 }

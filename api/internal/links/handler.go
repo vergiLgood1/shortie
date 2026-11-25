@@ -158,6 +158,8 @@ func writeLinkError(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, ErrInvalidURL):
 		writeError(w, http.StatusBadRequest, "invalid_destination", "destination must be a public http or https url")
+	case errors.Is(err, ErrTitleTooLong):
+		writeError(w, http.StatusBadRequest, "title_too_long", "title must be 200 characters or fewer")
 	case errors.Is(err, ErrReservedSlug):
 		writeError(w, http.StatusBadRequest, "reserved_slug", "that slug is reserved")
 	case errors.Is(err, ErrInvalidSlug):

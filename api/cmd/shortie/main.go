@@ -68,7 +68,7 @@ func main() {
 	}
 
 	recorder := analytics.NewRecorder(4096)
-	go recorder.Run(ctx, pool)
+	go recorder.Run(ctx, pool, logger)
 	go janitor.Run(ctx, q, logger, time.Hour)
 
 	var sender mailer.Mailer = mailer.NewLog(logger)
@@ -114,6 +114,11 @@ func main() {
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		logger.Error("shutdown failed", "error", err)
+	}
+	select {
+	case <-recorder.Done():
+	case <-time.After(6 * time.Second):
+		logger.Error("recorder did not finish flushing clicks")
 	}
 }
 

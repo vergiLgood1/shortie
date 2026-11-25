@@ -32,13 +32,20 @@ const (
 type Recorder struct {
 	ch      chan Event
 	dropped atomic.Uint64
+	done    chan struct{}
 }
 
 func NewRecorder(buffer int) *Recorder {
 	if buffer <= 0 {
 		buffer = 1024
 	}
-	return &Recorder{ch: make(chan Event, buffer)}
+	return &Recorder{ch: make(chan Event, buffer), done: make(chan struct{})}
+}
+
+// Done closes after Run has flushed its last batch and returned. Shutdown code
+// waits on it so a deploy does not drop buffered clicks.
+func (r *Recorder) Done() <-chan struct{} {
+	return r.done
 }
 
 func (r *Recorder) Record(e Event) bool {
@@ -66,7 +73,12 @@ func logDropped(logger *slog.Logger, prev, cur uint64) uint64 {
 }
 
 // Run flushes batches until ctx is done. Call it in its own goroutine.
-func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
+func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger) {
+	if logger == nil {
+		logger = slog.Default()
+	}
+	defer close(r.done)
+
 	ticker := time.NewTicker(flushInterval)
 	defer ticker.Stop()
 
@@ -80,7 +92,7 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 			return
 		}
 		if err := r.flush(flushCtx, pool, batch); err != nil {
-			slog.Error("click flush failed", "error", err, "events", len(batch))
+			logger.Error("click flush failed", "error", err, "events", len(batch))
 		}
 		batch = batch[:0]
 	}
@@ -88,13 +100,24 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 	for {
 		select {
 		case <-ctx.Done():
-			// The shutdown context is already canceled; give the last batch its
-			// own deadline so a deploy does not silently drop clicks.
+			// Nothing reads the channel after this point, so drain it into the
+			// batch before flushing. The shutdown context is already canceled;
+			// give the last batch its own deadline so a deploy does not
+			// silently drop clicks.
+			for {
+				select {
+				case e := <-r.ch:
+					batch = append(batch, e)
+					continue
+				default:
+				}
+				break
+			}
 			flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			flush(flushCtx)
 			cancel()
-			if final := r.Dropped(); final > 0 {
-				slog.Warn("clicks dropped at shutdown", "total", final)
+			if final := r.Dropped(); final > lastDropped {
+				logger.Warn("clicks dropped at shutdown", "dropped", final-lastDropped, "total", final)
 			}
 			return
 		case e := <-r.ch:
@@ -105,7 +128,7 @@ func (r *Recorder) Run(ctx context.Context, pool *pgxpool.Pool) {
 		case <-ticker.C:
 			flush(ctx)
 		case <-report.C:
-			lastDropped = logDropped(slog.Default(), lastDropped, r.Dropped())
+			lastDropped = logDropped(logger, lastDropped, r.Dropped())
 		}
 	}
 }

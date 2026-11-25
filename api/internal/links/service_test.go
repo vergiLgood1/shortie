@@ -162,3 +162,27 @@ func TestPatchOtherUsersLinkReturns404(t *testing.T) {
 		t.Fatalf("owner status = %d, want 200: %s", ownerRec.Code, ownerRec.Body)
 	}
 }
+
+func TestCreateRejectsLongTitle(t *testing.T) {
+	svc, _, q := newService(t)
+	user := createUser(t, q, "longtitle@shortie.test")
+
+	_, err := svc.Create(context.Background(), user.ID, links.CreateInput{
+		Destination: "https://example.test",
+		Title:       strings.Repeat("a", 201),
+	})
+	if !errors.Is(err, links.ErrTitleTooLong) {
+		t.Fatalf("Create() error = %v, want ErrTitleTooLong", err)
+	}
+}
+
+func TestUpdateRejectsLongTitle(t *testing.T) {
+	svc, _, q := newService(t)
+	user := createUser(t, q, "longtitle-update@shortie.test")
+
+	long := strings.Repeat("a", 201)
+	_, err := svc.Update(context.Background(), user.ID, 1, links.UpdateInput{Title: &long})
+	if !errors.Is(err, links.ErrTitleTooLong) {
+		t.Fatalf("Update() error = %v, want ErrTitleTooLong", err)
+	}
+}

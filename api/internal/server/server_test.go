@@ -23,7 +23,7 @@ import (
 	"github.com/diyoanggara/shortie/api/internal/server"
 )
 
-func newRouter(t *testing.T) (http.Handler, *mailer.Fake, context.Context) {
+func newRouter(t *testing.T, mutators ...func(*server.Deps)) (http.Handler, *mailer.Fake, context.Context) {
 	t.Helper()
 	pool, q := dbtest.Setup(t)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -32,13 +32,13 @@ func newRouter(t *testing.T) (http.Handler, *mailer.Fake, context.Context) {
 	cfg := config.Config{BaseURL: "http://localhost:8080", IPSalt: "test-salt"}
 	cache := links.NewCache(64, time.Minute)
 	recorder := analytics.NewRecorder(64)
-	go recorder.Run(ctx, pool)
+	go recorder.Run(ctx, pool, slog.New(slog.NewTextHandler(testWriter{t}, nil)))
 	t.Cleanup(func() { time.Sleep(120 * time.Millisecond) })
 
 	fake := &mailer.Fake{}
 	authSvc := auth.NewService(q, time.Now)
 
-	handler := server.NewRouter(server.Deps{
+	deps := server.Deps{
 		Version:     "test",
 		Config:      cfg,
 		Logger:      slog.New(slog.NewTextHandler(testWriter{t}, nil)),
@@ -50,8 +50,11 @@ func newRouter(t *testing.T) (http.Handler, *mailer.Fake, context.Context) {
 		Abuse:       abuse.NewService(q),
 		Cache:       cache,
 		RedirectURL: links.NewDBStore(q),
-	})
-	return handler, fake, ctx
+	}
+	for _, mutate := range mutators {
+		mutate(&deps)
+	}
+	return server.NewRouter(deps), fake, ctx
 }
 
 type testWriter struct{ t *testing.T }
@@ -254,5 +257,20 @@ func TestResendVerificationIsSessionBoundRateLimitedAndIdempotent(t *testing.T) 
 	}
 	if code := post(); code != http.StatusTooManyRequests {
 		t.Fatalf("fourth resend = %d, want 429", code)
+	}
+}
+
+func TestRouterWithoutEmailFlowsStillServesSignup(t *testing.T) {
+	h, _, _ := newRouter(t, func(d *server.Deps) { d.EmailFlows = nil })
+
+	cookie := signupCookie(t, h, "nomailer@shortie.test")
+	if cookie == nil {
+		t.Fatal("signup failed without an email flow")
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/verify/resend", nil)
+	req.AddCookie(cookie)
+	if code := do(t, h, req).Code; code != http.StatusNotFound {
+		t.Fatalf("resend without a mailer = %d, want 404", code)
 	}
 }

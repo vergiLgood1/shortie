@@ -9,12 +9,14 @@ command or an environment change; there is no admin web route.
 |---|---|---|
 | `DATABASE_URL` | yes | Neon pooled connection string, `sslmode=require` |
 | `IP_SALT` | yes | salt for the hashed client IP in logs; rotating it starts a new hash epoch |
-| `BASE_URL` | yes in production | absolute origin, used for cookie `Secure` and email links |
-| `ORIGIN_SECRET` | yes in production | shared secret Cloudflare adds to every proxied request |
+| `BASE_URL` | yes | absolute `http`/`https` origin, used for cookie `Secure` and email links |
+| `ORIGIN_SECRET` | yes unless `BASE_URL` is localhost | shared secret Cloudflare adds to every proxied request; without it every client behind Cloudflare shares one rate-limit bucket |
 | `MIGRATE_ON_START` | no | `true` only on a deploy that ships a migration |
 | `RESEND_API_KEY`, `FROM_EMAIL` | no | without them verification and reset links are logged instead of mailed |
 
-The web process refuses to start without `DATABASE_URL` and `IP_SALT`.
+The web process refuses to start without `DATABASE_URL`, `IP_SALT`, and a
+valid `BASE_URL`; `ORIGIN_SECRET` is also required unless `BASE_URL` points at
+localhost.
 
 ## Deploy
 

@@ -40,14 +40,17 @@ type Deps struct {
 func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 
-	authHandler := auth.NewHandler(d.Auth, d.Config,
-		auth.WithEmailFlows(d.EmailFlows),
-		auth.WithSignupVerification(func(ctx context.Context, userID int64) {
+	// EmailFlows is optional so a deployment without a mail provider still
+	// runs. Without it signup works and the email routes are simply absent.
+	authOpts := []auth.Option{auth.WithEmailFlows(d.EmailFlows)}
+	if d.EmailFlows != nil {
+		authOpts = append(authOpts, auth.WithSignupVerification(func(ctx context.Context, userID int64) {
 			if err := d.EmailFlows.SendVerification(ctx, userID); err != nil {
 				d.Logger.Error("verification email failed", "error", err, "user_id", userID)
 			}
-		}),
-	)
+		}))
+	}
+	authHandler := auth.NewHandler(d.Auth, d.Config, authOpts...)
 
 	linksHandler := httpx.RequireUser(d.Auth)(links.NewHandler(d.Links))
 	statsHandler := httpx.RequireUser(d.Auth)(analytics.NewHandler(d.Stats, d.Links))
@@ -67,23 +70,25 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("GET /api/v1/auth/me", httpx.RequireUser(d.Auth)(http.HandlerFunc(me)))
 	// RequireUser sits outside the limiter so an anonymous caller cannot burn a
 	// signed-in user's quota.
-	mux.Handle("POST /api/v1/auth/verify/resend", httpx.RequireUser(d.Auth)(resendLimit.Handler(http.HandlerFunc(
-		func(w http.ResponseWriter, r *http.Request) {
-			user, ok := httpx.UserFrom(r.Context())
-			if !ok {
-				w.WriteHeader(http.StatusUnauthorized)
-				return
-			}
-			if err := d.EmailFlows.SendVerification(r.Context(), user.ID); err != nil {
-				d.Logger.Error("resend verification failed", "error", err, "user_id", user.ID)
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusInternalServerError)
-				_, _ = w.Write([]byte(`{"error":{"code":"internal","message":"could not send the email"}}`))
-				return
-			}
-			w.WriteHeader(http.StatusNoContent)
-		}),
-	)))
+	if d.EmailFlows != nil {
+		mux.Handle("POST /api/v1/auth/verify/resend", httpx.RequireUser(d.Auth)(resendLimit.Handler(http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				user, ok := httpx.UserFrom(r.Context())
+				if !ok {
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
+				if err := d.EmailFlows.SendVerification(r.Context(), user.ID); err != nil {
+					d.Logger.Error("resend verification failed", "error", err, "user_id", user.ID)
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusInternalServerError)
+					_, _ = w.Write([]byte(`{"error":{"code":"internal","message":"could not send the email"}}`))
+					return
+				}
+				w.WriteHeader(http.StatusNoContent)
+			}),
+		)))
+	}
 	mux.Handle("GET /api/v1/links/{id}/stats", statsHandler)
 	mux.Handle("/api/v1/links", linksHandler)
 	mux.Handle("/api/v1/links/", linksHandler)

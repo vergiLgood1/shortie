@@ -22,6 +22,7 @@ var (
 	ErrReservedSlug  = errors.New("links: slug is reserved")
 	ErrInvalidSlug   = errors.New("links: slug must be 3-32 characters of a-z, 0-9, dash or underscore")
 	ErrSlugExhausted = errors.New("links: could not allocate a free slug")
+	ErrTitleTooLong  = errors.New("links: title must be 200 characters or fewer")
 )
 
 const (
@@ -76,7 +77,7 @@ func (s *Service) Create(ctx context.Context, userID int64, in CreateInput) (Lin
 	}
 	title := strings.TrimSpace(in.Title)
 	if len(title) > maxTitleLen {
-		return Link{}, ErrInvalidURL
+		return Link{}, ErrTitleTooLong
 	}
 
 	if in.CustomSlug != "" {
@@ -168,7 +169,7 @@ func (s *Service) Update(ctx context.Context, userID, id int64, in UpdateInput) 
 	if in.Title != nil {
 		trimmed := strings.TrimSpace(*in.Title)
 		if len(trimmed) > maxTitleLen {
-			return Link{}, ErrInvalidSlug
+			return Link{}, ErrTitleTooLong
 		}
 		title = &trimmed
 	}

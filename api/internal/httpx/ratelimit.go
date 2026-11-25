@@ -64,6 +64,9 @@ func (l *Limiter) allow(key string) (int, bool) {
 	if !ok {
 		if len(l.buckets) >= limiterSweepSize {
 			l.sweep(now)
+			for len(l.buckets) >= limiterSweepSize {
+				l.evictOldest()
+			}
 		}
 		b = &bucket{tokens: l.limit, last: now}
 		l.buckets[key] = b
@@ -81,6 +84,23 @@ func (l *Limiter) allow(key string) (int, bool) {
 	}
 	b.tokens--
 	return 0, true
+}
+
+// evictOldest drops the bucket with the oldest last-use time. sweep alone is
+// not enough: when every key was touched inside the window it deletes nothing,
+// and the map would keep growing on a 512 MB instance.
+func (l *Limiter) evictOldest() {
+	var oldestKey string
+	var oldest time.Time
+	first := true
+	for key, b := range l.buckets {
+		if first || b.last.Before(oldest) {
+			oldestKey, oldest, first = key, b.last, false
+		}
+	}
+	if !first {
+		delete(l.buckets, oldestKey)
+	}
 }
 
 func (l *Limiter) sweep(now time.Time) {

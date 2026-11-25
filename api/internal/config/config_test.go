@@ -9,6 +9,7 @@ import (
 func TestLoadRequiresDatabaseURL(t *testing.T) {
 	t.Setenv("DATABASE_URL", "")
 	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "http://localhost:8080")
 
 	if _, err := config.Load(); err == nil {
 		t.Fatal("Load() error = nil, want error for missing DATABASE_URL")
@@ -18,6 +19,7 @@ func TestLoadRequiresDatabaseURL(t *testing.T) {
 func TestLoadRequiresIPSalt(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://localhost/shortie")
 	t.Setenv("IP_SALT", "")
+	t.Setenv("BASE_URL", "http://localhost:8080")
 
 	if _, err := config.Load(); err == nil {
 		t.Fatal("Load() error = nil, want error for missing IP_SALT")
@@ -27,6 +29,8 @@ func TestLoadRequiresIPSalt(t *testing.T) {
 func TestLoadDefaultsPortAndParsesMigrateFlag(t *testing.T) {
 	t.Setenv("DATABASE_URL", "postgres://localhost/shortie")
 	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "http://localhost:8080")
+	t.Setenv("ORIGIN_SECRET", "")
 	t.Setenv("PORT", "")
 	t.Setenv("MIGRATE_ON_START", "true")
 
@@ -39,5 +43,41 @@ func TestLoadDefaultsPortAndParsesMigrateFlag(t *testing.T) {
 	}
 	if !cfg.MigrateOnStart {
 		t.Fatal("MigrateOnStart = false, want true")
+	}
+}
+
+func TestLoadRequiresBaseURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/shortie")
+	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "")
+
+	if _, err := config.Load(); err == nil {
+		t.Fatal("Load() error = nil, want error for missing BASE_URL")
+	}
+}
+
+func TestLoadRejectsRelativeBaseURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/shortie")
+	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "/not-absolute")
+
+	if _, err := config.Load(); err == nil {
+		t.Fatal("Load() error = nil, want error for a relative BASE_URL")
+	}
+}
+
+func TestLoadRequiresOriginSecretOutsideLocalhost(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/shortie")
+	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "https://shorte.id")
+	t.Setenv("ORIGIN_SECRET", "")
+
+	if _, err := config.Load(); err == nil {
+		t.Fatal("Load() error = nil, want error for missing ORIGIN_SECRET in production")
+	}
+
+	t.Setenv("ORIGIN_SECRET", "shared-secret")
+	if _, err := config.Load(); err != nil {
+		t.Fatalf("Load() with ORIGIN_SECRET error = %v", err)
 	}
 }

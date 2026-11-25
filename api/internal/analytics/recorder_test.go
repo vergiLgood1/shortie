@@ -2,6 +2,8 @@ package analytics_test
 
 import (
 	"context"
+	"io"
+	"log/slog"
 	"testing"
 	"time"
 
@@ -50,7 +52,7 @@ func TestWorkerFlushesBatchToDatabase(t *testing.T) {
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	rec := analytics.NewRecorder(16)
-	go rec.Run(runCtx, pool)
+	go rec.Run(runCtx, pool, slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	for i := 0; i < 3; i++ {
 		if !rec.Record(analytics.Event{LinkID: link.ID, At: time.Now(), Country: "ID"}) {

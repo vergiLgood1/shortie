@@ -17,6 +17,7 @@ import (
 	"github.com/diyoanggara/shortie/api/internal/auth"
 	"github.com/diyoanggara/shortie/api/internal/config"
 	"github.com/diyoanggara/shortie/api/internal/db"
+	"github.com/diyoanggara/shortie/api/internal/janitor"
 	"github.com/diyoanggara/shortie/api/internal/links"
 	"github.com/diyoanggara/shortie/api/internal/mailer"
 	"github.com/diyoanggara/shortie/api/internal/server"
@@ -68,6 +69,7 @@ func main() {
 
 	recorder := analytics.NewRecorder(4096)
 	go recorder.Run(ctx, pool)
+	go janitor.Run(ctx, q, logger, time.Hour)
 
 	var sender mailer.Mailer = mailer.NewLog(logger)
 	if cfg.ResendAPIKey != "" && cfg.FromEmail != "" {

@@ -43,6 +43,19 @@ func (q *Queries) CreateEmailToken(ctx context.Context, arg CreateEmailTokenPara
 	return i, err
 }
 
+const deleteExpiredEmailTokens = `-- name: DeleteExpiredEmailTokens :execrows
+DELETE FROM email_tokens
+WHERE expires_at < now() OR used_at IS NOT NULL
+`
+
+func (q *Queries) DeleteExpiredEmailTokens(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredEmailTokens)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSessionsForUser = `-- name: DeleteSessionsForUser :exec
 DELETE FROM sessions
 WHERE user_id = $1

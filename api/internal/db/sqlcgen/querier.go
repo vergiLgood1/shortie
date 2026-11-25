@@ -16,7 +16,8 @@ type Querier interface {
 	CreateLinkReport(ctx context.Context, arg CreateLinkReportParams) (LinkReport, error)
 	CreateSession(ctx context.Context, arg CreateSessionParams) (Session, error)
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
-	DeleteExpiredSessions(ctx context.Context) error
+	DeleteExpiredEmailTokens(ctx context.Context) (int64, error)
+	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteLink(ctx context.Context, arg DeleteLinkParams) (int64, error)
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash []byte) error
 	DeleteSessionsForUser(ctx context.Context, userID int64) error

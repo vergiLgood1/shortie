@@ -25,3 +25,7 @@ WHERE id = sqlc.arg(id);
 -- name: DeleteSessionsForUser :exec
 DELETE FROM sessions
 WHERE user_id = sqlc.arg(user_id);
+
+-- name: DeleteExpiredEmailTokens :execrows
+DELETE FROM email_tokens
+WHERE expires_at < now() OR used_at IS NOT NULL;

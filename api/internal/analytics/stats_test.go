@@ -110,11 +110,11 @@ func TestStatsHandlerHidesOtherUsersLink(t *testing.T) {
 	ctx := context.Background()
 
 	authSvc := auth.NewService(q, time.Now)
-	_, ownerToken, err := authSvc.Signup(ctx, "statsowner@shortie.test", "rahasia123")
+	_, ownerToken, err := authSvc.Signup(ctx, "statsowner@shortie.test", "rahasia12345")
 	if err != nil {
 		t.Fatalf("Signup(owner) error = %v", err)
 	}
-	_, intruderToken, err := authSvc.Signup(ctx, "statsintruder@shortie.test", "rahasia123")
+	_, intruderToken, err := authSvc.Signup(ctx, "statsintruder@shortie.test", "rahasia12345")
 	if err != nil {
 		t.Fatalf("Signup(intruder) error = %v", err)
 	}

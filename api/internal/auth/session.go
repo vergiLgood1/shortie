@@ -14,9 +14,20 @@ import (
 	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
-const SessionCookieName = "shortie_session"
+const (
+	SessionCookieName = "shortie_session"
+	// SecureSessionCookieName is only used when the public origin is https.
+	// The __Host- prefix forbids a Domain attribute and forces Path=/.
+	SecureSessionCookieName = "__Host-" + SessionCookieName
+)
 
-const SessionTTL = 30 * 24 * time.Hour
+const (
+	SessionTTL = 30 * 24 * time.Hour
+	// SessionIdleTTL ends a session that stopped being used. A stolen cookie
+	// therefore stops working even before its absolute expiry.
+	SessionIdleTTL     = 7 * 24 * time.Hour
+	sessionTouchPeriod = time.Hour
+)
 
 var ErrInvalidSession = errors.New("auth: invalid session")
 
@@ -63,9 +74,15 @@ func (s *SessionStore) UserID(ctx context.Context, token string) (int64, error) 
 	if err != nil {
 		return 0, fmt.Errorf("auth: load session: %w", err)
 	}
-	if s.now().After(row.ExpiresAt) {
+	now := s.now()
+	if now.After(row.ExpiresAt) || now.Sub(row.LastSeenAt) > SessionIdleTTL {
 		_ = s.q.DeleteSessionByTokenHash(ctx, sum[:])
 		return 0, ErrInvalidSession
+	}
+	// Writing on every request would be wasteful; one touch per hour keeps the
+	// sliding window accurate enough.
+	if now.Sub(row.LastSeenAt) > sessionTouchPeriod {
+		_ = s.q.TouchSession(ctx, sqlcgen.TouchSessionParams{SeenAt: now, ID: row.ID})
 	}
 	return row.UserID, nil
 }

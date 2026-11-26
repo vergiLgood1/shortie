@@ -18,6 +18,44 @@ The web process refuses to start without `DATABASE_URL`, `IP_SALT`, and a
 valid `BASE_URL`; `ORIGIN_SECRET` is also required unless `BASE_URL` points at
 localhost.
 
+## Security limits
+
+All counters are in memory, so a deploy resets them. That is acceptable because
+the service runs one instance.
+
+| Control | Limit |
+|---|---|
+| Signup | 3 per minute per IP |
+| Login | 10 per minute per IP, plus 10 failures per account per 15 minutes |
+| Reset request | 5 per hour per IP |
+| Verification resend | 3 per hour per IP, signed in only |
+| Abuse report | 5 per hour per IP |
+| Emails to one address | 5 per hour, across verification and reset |
+| Password | 12 to 256 characters |
+| Session | 7 idle days, 30 days absolute |
+
+Creating a link requires `users.email_verified_at`. Unverified sessions get
+`403 email_unverified`; `POST /api/v1/auth/verify/resend` sends a new link.
+Only the newest verification or reset link works, so an older email stops
+working as soon as a resend is sent.
+
+A repeated failure against one account locks that account's sign-in for 15
+minutes. An attacker can trigger this on purpose; it is a deliberate trade-off
+against credential stuffing spread across many IPs.
+
+## Email deliverability
+
+Before the first real signup, finish the sending domain in Resend and publish:
+
+- SPF: the Resend `include` on the sending subdomain.
+- DKIM: the keys Resend shows for that subdomain.
+- DMARC: start with `v=DMARC1; p=quarantine; rua=mailto:...` once SPF and DKIM
+  pass, so a forged sender cannot reuse the domain.
+
+Verify with `dig TXT <subdomain>` and send one test message to a Gmail address.
+Without these records verification and reset mail lands in spam or is rejected,
+which makes the verified-email requirement for link creation a dead end.
+
 ## Deploy
 
 1. Push to `main`. CI runs vet, staticcheck, `go test -race`, and a Docker build.

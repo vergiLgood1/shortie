@@ -14,3 +14,8 @@ WHERE token_hash = $1;
 -- name: DeleteExpiredSessions :execrows
 DELETE FROM sessions
 WHERE expires_at < now();
+
+-- name: TouchSession :exec
+UPDATE sessions
+SET last_seen_at = sqlc.arg(seen_at)
+WHERE id = sqlc.arg(id);

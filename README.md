@@ -73,7 +73,12 @@ MIGRATE_ON_START=true go run ./cmd/shortie
 # 3. try it
 curl -s -X POST localhost:8080/api/v1/auth/signup \
   -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.test","password":"rahasia123"}' -c /tmp/cookies.txt
+  -d '{"email":"you@example.test","password":"rahasia12345"}' -c /tmp/cookies.txt
+
+# 3. confirm the address: without RESEND_API_KEY the link is in the log
+curl -s "localhost:8080/api/v1/auth/verify?token=<token-from-the-log>"
+
+# 4. create a short link
 curl -s -X POST localhost:8080/api/v1/links \
   -H 'Content-Type: application/json' -b /tmp/cookies.txt \
   -d '{"destination":"https://example.com","slug":"demo"}'
@@ -81,7 +86,8 @@ curl -i localhost:8080/demo
 ```
 
 Without `RESEND_API_KEY` the mailer writes verification and reset links to the
-log instead of sending them.
+log instead of sending them. Creating a link requires a verified address; an
+unverified session gets `403 email_unverified`.
 
 ## Tests
 
@@ -98,20 +104,44 @@ advisory lock, so `go test ./...` is safe to run as a whole.
 
 | Method | Path | Notes |
 |---|---|---|
-| `POST` | `/api/v1/auth/signup` | sets the session cookie, mails a verification link |
+| `POST` | `/api/v1/auth/signup` | sets the session cookie, mails a verification link, 3 per minute per IP |
 | `POST` | `/api/v1/auth/login` | session cookie, `SameSite=Lax`, `HttpOnly` |
 | `POST` | `/api/v1/auth/logout` | deletes the session row |
-| `GET` | `/api/v1/auth/verify?token=...` | single use, 24 hour expiry |
+| `POST` | `/api/v1/auth/verify/resend` | signed in only, 3 per hour per IP, silent when already verified |
+| `GET` | `/api/v1/auth/me` | `id`, `email`, `email_verified` |
 | `POST` | `/api/v1/auth/password/reset` | same answer for known and unknown addresses |
 | `GET`/`POST` | `/api/v1/auth/password/reset/confirm` | single use, one hour expiry, drops all sessions |
 | `GET` | `/api/v1/links` | cursor paginated, `?q=` filters slug and destination |
-| `POST` | `/api/v1/links` | custom slug or random 7 character slug |
+| `POST` | `/api/v1/links` | requires a verified email; custom or random 7 character slug |
 | `PATCH` | `/api/v1/links/{id}` | destination, title, disabled |
 | `DELETE` | `/api/v1/links/{id}` | evicts the cache entry |
 | `GET` | `/api/v1/links/{id}/stats?range=7d\|30d` | bots counted separately |
 | `POST` | `/api/v1/report` | abuse report, 5 per hour per IP |
 | `GET` | `/{slug}` | 302, `Cache-Control: no-store` |
 | `GET` | `/health` | never touches the database |
+
+## Security
+
+- argon2id (64 MB, t=1, p=4) with a random salt; unknown emails still pay a hash.
+- Opaque session tokens, stored only as SHA-256. Cookies are `HttpOnly`,
+  `SameSite=Lax`, `Secure` and `__Host-` prefixed on https.
+- Sessions end after 7 idle days and 30 days absolute; password reset drops
+  every session.
+- Email and reset tokens are hashed, single use, and only the newest link of a
+  kind works.
+- Login is limited per IP and per account; signup, reset, resend and report have
+  their own quotas. Email sends are also capped per address.
+- CSRF: state changes are POST with `SameSite=Lax` plus an `Origin` /
+  `Sec-Fetch-Site` check. (typo fixed below)
+- Destinations allow only `http`/`https` and pass a parent-domain blocklist.
+  There is no server-side fetch of a destination.
+- `CF-Connecting-IP` is trusted only with the Cloudflare `X-Origin-Secret`.
+  Raw addresses are never stored, only a salted hash.
+- HSTS on https, `nosniff`, `X-Frame-Options: DENY`, a same-origin referrer
+  policy, and `Cache-Control: no-store` on auth JSON.
+- Known gaps for tier 1: no MFA, no CAPTCHA (quotas are the mitigation), and
+  signup still reveals an existing address with `409` because it signs the user
+  in immediately.
 
 ## Operator commands
 

@@ -69,7 +69,7 @@ func (h *handler) signup(w http.ResponseWriter, r *http.Request) {
 	user, token, err := h.svc.Signup(r.Context(), in.Email, in.Password)
 	switch {
 	case errors.Is(err, ErrInvalidInput):
-		writeError(w, http.StatusBadRequest, "invalid_input", "email or password is invalid")
+		writeError(w, http.StatusBadRequest, "invalid_input", "email is invalid or password is shorter than 12 characters")
 		return
 	case errors.Is(err, ErrEmailTaken):
 		writeError(w, http.StatusConflict, "email_taken", "email is already registered")
@@ -93,6 +93,11 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user, token, err := h.svc.Login(r.Context(), in.Email, in.Password, nil)
+	if errors.Is(err, ErrTooManyAttempts) {
+		w.Header().Set("Retry-After", "900")
+		writeError(w, http.StatusTooManyRequests, "too_many_attempts", "too many failed attempts, try again later")
+		return
+	}
 	if errors.Is(err, ErrInvalidCredentials) {
 		writeError(w, http.StatusUnauthorized, "invalid_credentials", "email or password is wrong")
 		return
@@ -108,27 +113,40 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 
 func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
 	cookie, err := r.Cookie(SessionCookieName)
+	if err != nil {
+		cookie, err = r.Cookie(SecureSessionCookieName)
+	}
 	if err == nil {
 		if err := h.svc.Logout(r.Context(), cookie.Value); err != nil {
 			writeError(w, http.StatusInternalServerError, "internal", "could not sign out")
 			return
 		}
 	}
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
-		Value:    "",
-		Path:     "/",
-		MaxAge:   -1,
-		HttpOnly: true,
-		Secure:   h.secureCookie,
-		SameSite: http.SameSiteLaxMode,
-	})
+	// Clear both names so a cookie left by the other mode cannot survive.
+	for _, name := range []string{SessionCookieName, SecureSessionCookieName} {
+		http.SetCookie(w, &http.Cookie{
+			Name:     name,
+			Value:    "",
+			Path:     "/",
+			MaxAge:   -1,
+			HttpOnly: true,
+			Secure:   h.secureCookie || name == SecureSessionCookieName,
+			SameSite: http.SameSiteLaxMode,
+		})
+	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *handler) sessionCookieName() string {
+	if h.secureCookie {
+		return SecureSessionCookieName
+	}
+	return SessionCookieName
 }
 
 func (h *handler) setSessionCookie(w http.ResponseWriter, token string) {
 	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
+		Name:     h.sessionCookieName(),
 		Value:    token,
 		Path:     "/",
 		MaxAge:   int(SessionTTL.Seconds()),
@@ -159,6 +177,7 @@ func decodeJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(body)
 }

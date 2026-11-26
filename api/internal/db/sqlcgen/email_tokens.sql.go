@@ -56,6 +56,25 @@ func (q *Queries) DeleteExpiredEmailTokens(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const deleteOtherUnusedEmailTokens = `-- name: DeleteOtherUnusedEmailTokens :exec
+DELETE FROM email_tokens
+WHERE user_id = $1
+  AND kind = $2
+  AND used_at IS NULL
+  AND id <> $3
+`
+
+type DeleteOtherUnusedEmailTokensParams struct {
+	UserID int64
+	Kind   string
+	KeepID int64
+}
+
+func (q *Queries) DeleteOtherUnusedEmailTokens(ctx context.Context, arg DeleteOtherUnusedEmailTokensParams) error {
+	_, err := q.db.Exec(ctx, deleteOtherUnusedEmailTokens, arg.UserID, arg.Kind, arg.KeepID)
+	return err
+}
+
 const deleteSessionsForUser = `-- name: DeleteSessionsForUser :exec
 DELETE FROM sessions
 WHERE user_id = $1

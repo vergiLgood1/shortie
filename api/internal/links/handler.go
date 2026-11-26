@@ -44,6 +44,12 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized", "sign in required")
 		return
 	}
+	// Unverified accounts are cheap to create, so they must not be able to
+	// publish links that other people will click.
+	if !user.EmailVerified {
+		writeError(w, http.StatusForbidden, "email_unverified", "verify your email before creating links")
+		return
+	}
 
 	var in createRequest
 	if !decodeJSON(w, r, &in) {

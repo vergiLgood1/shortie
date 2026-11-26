@@ -122,6 +122,9 @@ func RequireUser(svc *auth.Service) middleware {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			cookie, err := r.Cookie(auth.SessionCookieName)
 			if err != nil {
+				cookie, err = r.Cookie(auth.SecureSessionCookieName)
+			}
+			if err != nil {
 				writeUnauthorized(w)
 				return
 			}

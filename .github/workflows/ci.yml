@@ -35,6 +35,9 @@ jobs:
         run: |
           go install honnef.co/go/tools/cmd/staticcheck@latest
           staticcheck ./...
+      - name: Govulncheck
+        working-directory: api
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - name: Test
         working-directory: api
         env:

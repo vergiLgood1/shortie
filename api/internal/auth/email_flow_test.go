@@ -48,7 +48,7 @@ func TestVerifyTokenSingleUse(t *testing.T) {
 	flows, fake, c, pool, q := newFlows(t)
 
 	svc := auth.NewService(q, c.Now)
-	user, _, err := svc.Signup(ctx, "verify@shortie.test", "rahasia123")
+	user, _, err := svc.Signup(ctx, "verify@shortie.test", "rahasia12345")
 	if err != nil {
 		t.Fatalf("Signup() error = %v", err)
 	}
@@ -80,7 +80,7 @@ func TestResetTokenExpiresAfterOneHour(t *testing.T) {
 	flows, fake, c, _, q := newFlows(t)
 
 	svc := auth.NewService(q, c.Now)
-	if _, _, err := svc.Signup(ctx, "expire@shortie.test", "rahasia123"); err != nil {
+	if _, _, err := svc.Signup(ctx, "expire@shortie.test", "rahasia12345"); err != nil {
 		t.Fatalf("Signup() error = %v", err)
 	}
 
@@ -120,7 +120,7 @@ func TestResetRequestAnswers202ForKnownAndUnknownEmail(t *testing.T) {
 	flows, fake, c, _, q := newFlows(t)
 
 	svc := auth.NewService(q, c.Now)
-	if _, _, err := svc.Signup(ctx, "known@shortie.test", "rahasia123"); err != nil {
+	if _, _, err := svc.Signup(ctx, "known@shortie.test", "rahasia12345"); err != nil {
 		t.Fatalf("Signup() error = %v", err)
 	}
 
@@ -137,5 +137,138 @@ func TestResetRequestAnswers202ForKnownAndUnknownEmail(t *testing.T) {
 	}
 	if fake.Messages() != 1 {
 		t.Fatalf("emails sent = %d, want 1 (only the known address)", fake.Messages())
+	}
+}
+
+func TestNewResetTokenInvalidatesOlderOne(t *testing.T) {
+	ctx := context.Background()
+	flows, fake, c, _, q := newFlows(t)
+	svc := auth.NewService(q, c.Now)
+
+	if _, _, err := svc.Signup(ctx, "rotate@shortie.test", "rahasia12345"); err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	if err := flows.SendReset(ctx, "rotate@shortie.test"); err != nil {
+		t.Fatalf("first SendReset() error = %v", err)
+	}
+	first := tokenFrom(t, fake.LastMessage())
+
+	if err := flows.SendReset(ctx, "rotate@shortie.test"); err != nil {
+		t.Fatalf("second SendReset() error = %v", err)
+	}
+	second := tokenFrom(t, fake.LastMessage())
+
+	if first == second {
+		t.Fatal("both emails carry the same token")
+	}
+	if err := flows.ResetPassword(ctx, first, "passwordbaru"); !errors.Is(err, auth.ErrInvalidToken) {
+		t.Fatalf("older token error = %v, want ErrInvalidToken", err)
+	}
+	if err := flows.ResetPassword(ctx, second, "passwordbaru"); err != nil {
+		t.Fatalf("newest token error = %v, want success", err)
+	}
+}
+
+func TestVerificationEmailIsThrottledPerAddress(t *testing.T) {
+	ctx := context.Background()
+	flows, _, c, _, q := newFlows(t)
+	svc := auth.NewService(q, c.Now)
+
+	user, _, err := svc.Signup(ctx, "throttle@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	for i := 0; i < 5; i++ {
+		if err := flows.SendVerification(ctx, user.ID); err != nil {
+			t.Fatalf("send %d error = %v, want success", i, err)
+		}
+	}
+	if err := flows.SendVerification(ctx, user.ID); !errors.Is(err, auth.ErrEmailThrottled) {
+		t.Fatalf("sixth send error = %v, want ErrEmailThrottled", err)
+	}
+
+	c.at = c.at.Add(61 * time.Minute)
+	if err := flows.SendVerification(ctx, user.ID); err != nil {
+		t.Fatalf("send after the window error = %v, want success", err)
+	}
+}
+
+func TestResetRequestReturns429WhenAddressThrottled(t *testing.T) {
+	ctx := context.Background()
+	flows, _, c, _, q := newFlows(t)
+	svc := auth.NewService(q, c.Now)
+
+	if _, _, err := svc.Signup(ctx, "resetlimit@shortie.test", "rahasia12345"); err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	h := auth.NewHandler(svc, config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
+	post := func(email string) int {
+		body, _ := json.Marshal(map[string]string{"email": email})
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password/reset", bytes.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec.Code
+	}
+
+	for i := 0; i < 5; i++ {
+		if code := post("resetlimit@shortie.test"); code != http.StatusAccepted {
+			t.Fatalf("request %d = %d, want 202", i, code)
+		}
+	}
+	if code := post("resetlimit@shortie.test"); code != http.StatusTooManyRequests {
+		t.Fatalf("sixth request = %d, want 429", code)
+	}
+	if code := post("other@shortie.test"); code != http.StatusAccepted {
+		t.Fatalf("other address = %d, want 202; the throttle must be per address", code)
+	}
+}
+
+type failSecondMailer struct {
+	fake *mailer.Fake
+	n    int
+}
+
+func (m *failSecondMailer) Send(ctx context.Context, to, subject, html string) error {
+	m.n++
+	if m.n == 2 {
+		return errors.New("mail provider is down")
+	}
+	return m.fake.Send(ctx, to, subject, html)
+}
+
+func TestFailedResendKeepsPreviousLinkAlive(t *testing.T) {
+	ctx := context.Background()
+	pool, q := dbtest.Setup(t)
+	c := &clock{at: time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)}
+	fake := &mailer.Fake{}
+	flows := auth.NewEmailFlows(q, &failSecondMailer{fake: fake}, "https://shorte.id", c.Now)
+	svc := auth.NewService(q, c.Now)
+
+	if _, _, err := svc.Signup(ctx, "outage@shortie.test", "rahasia12345"); err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	if err := flows.SendReset(ctx, "outage@shortie.test"); err != nil {
+		t.Fatalf("first SendReset() error = %v", err)
+	}
+	first := tokenFrom(t, fake.LastMessage())
+
+	if err := flows.SendReset(ctx, "outage@shortie.test"); err == nil {
+		t.Fatal("second SendReset() = nil, want a provider error")
+	}
+
+	if err := flows.ResetPassword(ctx, first, "passwordbaru"); err != nil {
+		t.Fatalf("previous token error = %v, want it to stay usable when the resend failed", err)
+	}
+
+	var used, unused int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE used_at IS NOT NULL), count(*) FILTER (WHERE used_at IS NULL) FROM email_tokens WHERE kind = 'reset'`).Scan(&used, &unused); err != nil {
+		t.Fatalf("count tokens: %v", err)
+	}
+	if used != 1 || unused != 1 {
+		t.Fatalf("reset tokens = %d used, %d unused, want 1 and 1", used, unused)
 	}
 }

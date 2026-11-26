@@ -79,7 +79,7 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 		t.Fatalf("/health = %d, want 200", health.Code)
 	}
 
-	body, _ := json.Marshal(map[string]string{"email": "flow@shortie.test", "password": "rahasia123"})
+	body, _ := json.Marshal(map[string]string{"email": "flow@shortie.test", "password": "rahasia12345"})
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	signup := do(t, h, req)
@@ -98,6 +98,13 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 	}
 	if cookie == nil {
 		t.Fatal("signup response has no session cookie")
+	}
+
+	// A new account must confirm its address before it can publish links.
+	token := tokenFromMessage(t, fake.LastMessage().HTML)
+	verify := do(t, h, httptest.NewRequest(http.MethodGet, "/api/v1/auth/verify?token="+token, nil))
+	if verify.Code != http.StatusOK {
+		t.Fatalf("verify = %d, want 200: %s", verify.Code, verify.Body)
 	}
 
 	create, _ := json.Marshal(map[string]string{"destination": "https://example.test/launch", "slug": "launch"})
@@ -185,7 +192,7 @@ func TestMeRequiresSessionAndReturnsVerificationFlag(t *testing.T) {
 
 func signupCookie(t *testing.T, h http.Handler, email string) *http.Cookie {
 	t.Helper()
-	body, _ := json.Marshal(map[string]string{"email": email, "password": "rahasia123"})
+	body, _ := json.Marshal(map[string]string{"email": email, "password": "rahasia12345"})
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := do(t, h, req)
@@ -272,5 +279,41 @@ func TestRouterWithoutEmailFlowsStillServesSignup(t *testing.T) {
 	req.AddCookie(cookie)
 	if code := do(t, h, req).Code; code != http.StatusNotFound {
 		t.Fatalf("resend without a mailer = %d, want 404", code)
+	}
+}
+
+func TestCreateLinkRequiresVerifiedEmail(t *testing.T) {
+	h, _, _ := newRouter(t)
+	cookie := signupCookie(t, h, "unverified@shortie.test")
+
+	body, _ := json.Marshal(map[string]string{"destination": "https://example.test"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/links", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(cookie)
+
+	rec := do(t, h, req)
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("create as unverified = %d, want 403: %s", rec.Code, rec.Body)
+	}
+	if !strings.Contains(rec.Body.String(), "email_unverified") {
+		t.Fatalf("body = %s, want an email_unverified error", rec.Body)
+	}
+}
+
+func TestSignupIsRateLimited(t *testing.T) {
+	h, _, _ := newRouter(t)
+
+	for i := 0; i < 3; i++ {
+		email := "limit" + strconv.Itoa(i) + "@shortie.test"
+		if cookie := signupCookie(t, h, email); cookie == nil {
+			t.Fatalf("signup %d failed", i)
+		}
+	}
+
+	body, _ := json.Marshal(map[string]string{"email": "limit4@shortie.test", "password": "rahasia12345"})
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	if code := do(t, h, req).Code; code != http.StatusTooManyRequests {
+		t.Fatalf("fourth signup = %d, want 429", code)
 	}
 }

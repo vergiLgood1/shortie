@@ -121,3 +121,36 @@ func TestRateLimitTenPerMinute(t *testing.T) {
 		t.Fatal("429 response has no Retry-After header")
 	}
 }
+
+func TestSecurityHeaders(t *testing.T) {
+	cases := []struct {
+		name string
+		base string
+		hsts bool
+	}{
+		{"production", "https://shorte.id", true},
+		{"local", "http://localhost:8080", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			h := httpx.SecurityHeaders(tc.base)(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			}))
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))
+
+			if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+				t.Fatalf("X-Content-Type-Options = %q, want nosniff", got)
+			}
+			if got := rec.Header().Get("X-Frame-Options"); got != "DENY" {
+				t.Fatalf("X-Frame-Options = %q, want DENY", got)
+			}
+			if got := rec.Header().Get("Referrer-Policy"); got != "strict-origin-when-cross-origin" {
+				t.Fatalf("Referrer-Policy = %q", got)
+			}
+			if got := rec.Header().Get("Strict-Transport-Security"); (got != "") != tc.hsts {
+				t.Fatalf("Strict-Transport-Security = %q, want present=%v", got, tc.hsts)
+			}
+		})
+	}
+}

@@ -28,8 +28,8 @@ const emailPage = `<!doctype html>
 {{if .Token}}
 <form method="post" action="/api/v1/auth/password/reset/confirm">
 <input type="hidden" name="token" value="{{.Token}}">
-<p><label for="password">New password (at least 8 characters)</label><br>
-<input id="password" name="password" type="password" required minlength="8" maxlength="256" autocomplete="new-password"></p>
+<p><label for="password">New password (at least 12 characters)</label><br>
+<input id="password" name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></p>
 <button type="submit">Set new password</button>
 </form>
 {{end}}
@@ -87,6 +87,11 @@ func (h *emailHandler) requestReset(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.flows.SendReset(r.Context(), body.Email); err != nil {
+		if errors.Is(err, ErrEmailThrottled) {
+			w.Header().Set("Retry-After", "3600")
+			writeEmailError(w, http.StatusTooManyRequests, "rate_limited", "too many emails for this address, try again later")
+			return
+		}
 		writeEmailError(w, http.StatusInternalServerError, "internal", "could not send the reset email")
 		return
 	}
@@ -130,12 +135,12 @@ func (h *emailHandler) resetSubmit(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ErrInvalidInput):
 		if jsonRequest {
-			writeEmailError(w, http.StatusBadRequest, "weak_password", "password must be 8 to 256 characters")
+			writeEmailError(w, http.StatusBadRequest, "weak_password", "password must be 12 to 256 characters")
 			return
 		}
 		h.render(w, http.StatusBadRequest, pageData{
 			Title: "Password not changed",
-			Body:  "The new password must be 8 to 256 characters. Request a new reset link and try again.",
+			Body:  "The new password must be 12 to 256 characters. Request a new reset link and try again.",
 		})
 	case errors.Is(err, ErrInvalidToken):
 		if jsonRequest {

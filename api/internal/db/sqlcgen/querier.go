@@ -19,6 +19,7 @@ type Querier interface {
 	DeleteExpiredEmailTokens(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteLink(ctx context.Context, arg DeleteLinkParams) (int64, error)
+	DeleteOtherUnusedEmailTokens(ctx context.Context, arg DeleteOtherUnusedEmailTokensParams) error
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash []byte) error
 	DeleteSessionsForUser(ctx context.Context, userID int64) error
 	DisableLinkBySlug(ctx context.Context, slug string) (Link, error)
@@ -39,6 +40,7 @@ type Querier interface {
 	TopCountries(ctx context.Context, arg TopCountriesParams) ([]TopCountriesRow, error)
 	TopDevices(ctx context.Context, arg TopDevicesParams) ([]TopDevicesRow, error)
 	TopReferrers(ctx context.Context, arg TopReferrersParams) ([]TopReferrersRow, error)
+	TouchSession(ctx context.Context, arg TouchSessionParams) error
 	UpdateLink(ctx context.Context, arg UpdateLinkParams) (Link, error)
 	UpdatePasswordHash(ctx context.Context, arg UpdatePasswordHashParams) error
 }

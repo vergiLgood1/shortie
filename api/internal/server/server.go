@@ -6,6 +6,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -56,13 +57,14 @@ func NewRouter(d Deps) http.Handler {
 	statsHandler := httpx.RequireUser(d.Auth)(analytics.NewHandler(d.Stats, d.Links))
 	abuseHandler := abuse.NewHandler(d.Abuse)
 
-	authLimit := httpx.NewLimiter(10, time.Minute)
+	signupLimit := httpx.NewLimiter(3, time.Minute)
+	loginLimit := httpx.NewLimiter(10, time.Minute)
 	resetLimit := httpx.NewLimiter(5, time.Hour)
 	reportLimit := httpx.NewLimiter(5, time.Hour)
 	resendLimit := httpx.NewLimiter(3, time.Hour)
 
-	mux.Handle("/api/v1/auth/signup", authLimit.Handler(authHandler))
-	mux.Handle("/api/v1/auth/login", authLimit.Handler(authHandler))
+	mux.Handle("/api/v1/auth/signup", signupLimit.Handler(authHandler))
+	mux.Handle("/api/v1/auth/login", loginLimit.Handler(authHandler))
 	mux.Handle("/api/v1/auth/password/reset", resetLimit.Handler(authHandler))
 	mux.Handle("/api/v1/auth/password/reset/confirm", resetLimit.Handler(authHandler))
 	mux.Handle("/api/v1/auth/", authHandler)
@@ -79,6 +81,13 @@ func NewRouter(d Deps) http.Handler {
 					return
 				}
 				if err := d.EmailFlows.SendVerification(r.Context(), user.ID); err != nil {
+					if errors.Is(err, auth.ErrEmailThrottled) {
+						w.Header().Set("Retry-After", "3600")
+						w.Header().Set("Content-Type", "application/json")
+						w.WriteHeader(http.StatusTooManyRequests)
+						_, _ = w.Write([]byte(`{"error":{"code":"rate_limited","message":"too many emails for this address, try again later"}}`))
+						return
+					}
 					d.Logger.Error("resend verification failed", "error", err, "user_id", user.ID)
 					w.Header().Set("Content-Type", "application/json")
 					w.WriteHeader(http.StatusInternalServerError)
@@ -126,9 +135,9 @@ func NewRouter(d Deps) http.Handler {
 	// Health sits outside the guarded chain: the platform health check reaches
 	// the origin directly and cannot carry the Cloudflare secret.
 	root := http.NewServeMux()
-	root.Handle("GET /health", httpx.HealthHandler(d.Version))
+	root.Handle("GET /health", httpx.HealthHandler())
 	root.Handle("/", app)
-	return root
+	return httpx.SecurityHeaders(d.Config.BaseURL)(root)
 }
 
 // me reports who the session belongs to. The dashboard reads email_verified

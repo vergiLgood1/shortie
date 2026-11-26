@@ -17,6 +17,7 @@ var (
 	ErrEmailTaken         = errors.New("auth: email already registered")
 	ErrInvalidCredentials = errors.New("auth: invalid email or password")
 	ErrInvalidInput       = errors.New("auth: invalid input")
+	ErrTooManyAttempts    = errors.New("auth: too many failed sign-in attempts")
 )
 
 type User struct {
@@ -28,11 +29,12 @@ type User struct {
 type Service struct {
 	q        *sqlcgen.Queries
 	sessions *SessionStore
+	guard    *loginGuard
 	now      func() time.Time
 }
 
 func NewService(q *sqlcgen.Queries, now func() time.Time) *Service {
-	return &Service{q: q, sessions: NewSessionStore(q, now), now: now}
+	return &Service{q: q, sessions: NewSessionStore(q, now), guard: newLoginGuard(now), now: now}
 }
 
 func (s *Service) Signup(ctx context.Context, email, password string) (User, string, error) {
@@ -63,17 +65,25 @@ func (s *Service) Signup(ctx context.Context, email, password string) (User, str
 }
 
 func (s *Service) Login(ctx context.Context, email, password string, ipHash []byte) (User, string, error) {
-	row, err := s.q.GetUserByEmail(ctx, normalizeEmail(email))
+	email = normalizeEmail(email)
+	if s.guard.blocked(email) {
+		return User{}, "", ErrTooManyAttempts
+	}
+
+	row, err := s.q.GetUserByEmail(ctx, email)
 	if errors.Is(err, pgx.ErrNoRows) {
 		verifyDummy(password)
+		s.guard.fail(email)
 		return User{}, "", ErrInvalidCredentials
 	}
 	if err != nil {
 		return User{}, "", fmt.Errorf("auth: load user: %w", err)
 	}
 	if !VerifyPassword(row.PasswordHash, password) {
+		s.guard.fail(email)
 		return User{}, "", ErrInvalidCredentials
 	}
+	s.guard.reset(email)
 
 	token, _, err := s.sessions.Create(ctx, row.ID, ipHash)
 	if err != nil {
@@ -122,5 +132,5 @@ func validEmail(email string) bool {
 }
 
 func validPassword(password string) bool {
-	return len(password) >= 8 && len(password) <= 256
+	return len(password) >= 12 && len(password) <= 256
 }

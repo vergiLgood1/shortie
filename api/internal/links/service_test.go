@@ -123,11 +123,11 @@ func TestPatchOtherUsersLinkReturns404(t *testing.T) {
 	ctx := context.Background()
 
 	authSvc := auth.NewService(q, time.Now)
-	_, ownerToken, err := authSvc.Signup(ctx, "owner2@shortie.test", "rahasia123")
+	_, ownerToken, err := authSvc.Signup(ctx, "owner2@shortie.test", "rahasia12345")
 	if err != nil {
 		t.Fatalf("Signup(owner) error = %v", err)
 	}
-	_, intruderToken, err := authSvc.Signup(ctx, "intruder@shortie.test", "rahasia123")
+	_, intruderToken, err := authSvc.Signup(ctx, "intruder@shortie.test", "rahasia12345")
 	if err != nil {
 		t.Fatalf("Signup(intruder) error = %v", err)
 	}

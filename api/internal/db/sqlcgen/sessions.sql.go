@@ -83,3 +83,19 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (
 	)
 	return i, err
 }
+
+const touchSession = `-- name: TouchSession :exec
+UPDATE sessions
+SET last_seen_at = $1
+WHERE id = $2
+`
+
+type TouchSessionParams struct {
+	SeenAt time.Time
+	ID     int64
+}
+
+func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
+	_, err := q.db.Exec(ctx, touchSession, arg.SeenAt, arg.ID)
+	return err
+}

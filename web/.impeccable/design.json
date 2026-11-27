@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T00:00:00.000Z",
+  "title": "Design System: Shortie",
+  "extensions": {
+    "colorMeta": {
+      "electric-indigo": {
+        "role": "primary",
+        "displayName": "Electric Indigo",
+        "canonical": "oklch(0.5772 0.2129 274)",
+        "tonalRamp": [
+          "oklch(0.15 0.1363 274)",
+          "oklch(0.25 0.1554 274)",
+          "oklch(0.35 0.1746 274)",
+          "oklch(0.45 0.1937 274)",
+          "oklch(0.55 0.2129 274)",
+          "oklch(0.65 0.1937 274)",
+          "oklch(0.75 0.1746 274)",
+          "oklch(0.85 0.1554 274)",
+          "oklch(0.95 0.1363 274)"
+        ]
+      },
+      "indigo-wash": {
+        "role": "primary-container",
+        "displayName": "Indigo Wash",
+        "canonical": "oklch(0.955 0.018 274)",
+        "tonalRamp": [
+          "oklch(0.15 0.012 274)",
+          "oklch(0.25 0.014 274)",
+          "oklch(0.35 0.015 274)",
+          "oklch(0.45 0.017 274)",
+          "oklch(0.55 0.018 274)",
+          "oklch(0.65 0.017 274)",
+          "oklch(0.75 0.015 274)",
+          "oklch(0.85 0.014 274)",
+          "oklch(0.95 0.012 274)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(0.994 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0 0)",
+          "oklch(0.25 0 0)",
+          "oklch(0.35 0 0)",
+          "oklch(0.45 0 0)",
+          "oklch(0.55 0 0)",
+          "oklch(0.65 0 0)",
+          "oklch(0.75 0 0)",
+          "oklch(0.85 0 0)",
+          "oklch(0.95 0 0)"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "oklch(0.2195 0.0077 285.74)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 285.74)",
+          "oklch(0.22 0.0077 285.74)",
+          "oklch(0.30 0.009 285.74)",
+          "oklch(0.40 0.008 285.74)",
+          "oklch(0.50 0.007 285.74)",
+          "oklch(0.62 0.006 285.74)",
+          "oklch(0.74 0.005 285.74)",
+          "oklch(0.86 0.004 285.74)",
+          "oklch(0.96 0.003 285.74)"
+        ]
+      },
+      "danger": {
+        "role": "error",
+        "displayName": "Signal Red",
+        "canonical": "oklch(0.54 0.21 27)",
+        "tonalRamp": [
+          "oklch(0.15 0.1344 27)",
+          "oklch(0.25 0.1533 27)",
+          "oklch(0.35 0.1722 27)",
+          "oklch(0.45 0.1911 27)",
+          "oklch(0.55 0.21 27)",
+          "oklch(0.65 0.1911 27)",
+          "oklch(0.75 0.1722 27)",
+          "oklch(0.85 0.1533 27)",
+          "oklch(0.95 0.1344 27)"
+        ]
+      },
+      "data-2": {
+        "role": "tertiary",
+        "displayName": "Data Indigo Light",
+        "canonical": "oklch(0.66 0.17 262)",
+        "tonalRamp": [
+          "oklch(0.15 0.1088 262)",
+          "oklch(0.25 0.1241 262)",
+          "oklch(0.35 0.1394 262)",
+          "oklch(0.45 0.1547 262)",
+          "oklch(0.55 0.17 262)",
+          "oklch(0.65 0.1547 262)",
+          "oklch(0.75 0.1394 262)",
+          "oklch(0.85 0.1241 262)",
+          "oklch(0.95 0.1088 262)"
+        ]
+      },
+      "data-3": {
+        "role": "tertiary",
+        "displayName": "Data Indigo Deep",
+        "canonical": "oklch(0.48 0.18 284)",
+        "tonalRamp": [
+          "oklch(0.15 0.1152 284)",
+          "oklch(0.25 0.1314 284)",
+          "oklch(0.35 0.1476 284)",
+          "oklch(0.45 0.1638 284)",
+          "oklch(0.55 0.18 284)",
+          "oklch(0.65 0.1638 284)",
+          "oklch(0.75 0.1476 284)",
+          "oklch(0.85 0.1314 284)",
+          "oklch(0.95 0.1152 284)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The largest number on a KPI card only." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings and narrow-screen page titles." },
+      "title": { "displayName": "Title", "purpose": "Card, sheet, drawer, and header breadcrumb." },
+      "body": { "displayName": "Body", "purpose": "Table cells, descriptions, form text." },
+      "label": { "displayName": "Label", "purpose": "Badges, axis labels, hints, table columns." },
+      "code": { "displayName": "Code", "purpose": "Slugs, short codes, IDs, timestamps." }
+    },
+    "shadows": [
+      { "name": "ring", "value": "0 0 0 1px oklch(0 0 0 / 0.1)", "purpose": "Default card edge in light mode." },
+      { "name": "ambient", "value": "0 8px 12px 2px hsl(0 0 0 / 0.01)", "purpose": "Near-zero lift paired with the ring on cards." },
+      { "name": "float", "value": "0 4px 6px 1px hsl(0 0 0 / 0.01)", "purpose": "Popovers, dropdowns, sheets only." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default easing for state transitions." },
+      { "name": "duration-state", "value": "150ms", "purpose": "Colour, border, and opacity changes on controls." },
+      { "name": "duration-overlay", "value": "100ms", "purpose": "Popover and select entrance." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single main action in a view: create link, save changes.",
+      "html": "<button class=\"ds-btn-primary\">Create link</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8.8px; height: 35.2px; padding: 0 17.6px; border: 1px solid transparent; border-radius: 12px; background: var(--primary); color: var(--primary-foreground); font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1), transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-primary:hover { background: color-mix(in oklch, var(--primary) 92%, black); } .ds-btn-primary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action and toolbar control.",
+      "html": "<button class=\"ds-btn-outline\">Export</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8.8px; height: 35.2px; padding: 0 17.6px; border: 1px solid var(--border); border-radius: 12px; background: var(--card); color: var(--foreground); font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-outline:hover { background: var(--accent); color: var(--accent-foreground); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); } .ds-btn-outline:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Row actions and low-weight toolbar controls.",
+      "html": "<button class=\"ds-btn-ghost\">Copy</button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8.8px; height: 35.2px; padding: 0 17.6px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--foreground); font-family: var(--font-sans); font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-ghost:hover { background: var(--accent); color: var(--accent-foreground); } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Single-line field for destination URL, slug, and search.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Destination URL</span><input class=\"ds-input\" type=\"url\" placeholder=\"https://example.com/page\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6.6px; width: 100%; max-width: 420px; } .ds-field-label { font-family: var(--font-sans); font-size: 12px; font-weight: 500; line-height: 16px; color: var(--foreground); } .ds-input { height: 35.2px; width: 100%; padding: 4.4px 11px; border: 1px solid var(--input); border-radius: 12px; background: transparent; color: var(--foreground); font-family: var(--font-sans); font-size: 14px; line-height: 20px; outline: none; transition: border-color 150ms cubic-bezier(0.4,0,0.2,1), box-shadow 150ms cubic-bezier(0.4,0,0.2,1); } .ds-input::placeholder { color: var(--muted-foreground); } .ds-input:focus-visible { border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "KPI Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Metric tile: label, tabular number, and one delta line.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><span class=\"ds-card-label\">Total clicks</span><span class=\"ds-card-badge\">+12.5%</span></div><div class=\"ds-card-value\">1,250</div><p class=\"ds-card-note\">Up this week</p></div>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 8.8px; width: 260px; padding: 17.6px; border-radius: 16px; background: var(--card); color: var(--card-foreground); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.1), 0 8px 12px 2px hsl(0 0 0 / 0.01); } .ds-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8.8px; } .ds-card-label { font-family: var(--font-sans); font-size: 14px; font-weight: 400; line-height: 20px; color: var(--muted-foreground); } .ds-card-badge { padding: 2.2px 8.8px; border-radius: 9999px; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 12px; font-weight: 500; line-height: 16px; } .ds-card-value { font-family: var(--font-sans); font-size: 30px; font-weight: 600; line-height: 36px; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; } .ds-card-note { margin: 0; font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--muted-foreground); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill label for link state, plan, or table metadata.",
+      "html": "<span class=\"ds-badge\">Active</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; height: 22px; padding: 2.2px 8.8px; border-radius: 9999px; background: var(--muted); color: var(--foreground); font-family: var(--font-sans); font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }"
+    },
+    {
+      "name": "Sidebar Nav Item",
+      "kind": "nav",
+      "refersTo": "sidebar-item",
+      "description": "Primary navigation row; the active row is the only solid indigo block in the sidebar.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-icon\"></span>Dashboard</a><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\"><span class=\"ds-nav-icon\"></span>Links</a><a class=\"ds-nav-item\" href=\"#\"><span class=\"ds-nav-icon\"></span>Analytics</a></nav>",
+      "css": ".ds-nav { display: flex; flex-direction: column; gap: 4.4px; width: 220px; padding: 8.8px; border-radius: 12px; background: var(--sidebar); } .ds-nav-item { display: flex; align-items: center; gap: 8.8px; height: 35.2px; padding: 0 8.8px; border-radius: 8px; color: var(--sidebar-foreground); font-family: var(--font-sans); font-size: 14px; font-weight: 400; line-height: 20px; text-decoration: none; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1), color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-nav-icon { width: 16px; height: 16px; border-radius: 4px; background: currentColor; opacity: 0.7; } .ds-nav-item:hover { background: var(--accent); color: var(--accent-foreground); } .ds-nav-item-active, .ds-nav-item-active:hover { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); font-weight: 500; }"
+    },
+    {
+      "name": "Data Table Row",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "Dense link table: hairline rows, no vertical rules, tabular counts.",
+      "html": "<table class=\"ds-table\"><thead><tr><th>Short link</th><th>Destination</th><th class=\"ds-num\">Clicks</th></tr></thead><tbody><tr><td><code class=\"ds-code\">/launch</code></td><td class=\"ds-muted\">example.com/launch</td><td class=\"ds-num\">482</td></tr><tr><td><code class=\"ds-code\">/docs</code></td><td class=\"ds-muted\">example.com/docs</td><td class=\"ds-num\">117</td></tr></tbody></table>",
+      "css": ".ds-table { width: 100%; border-collapse: collapse; font-family: var(--font-sans); font-size: 14px; line-height: 20px; color: var(--foreground); } .ds-table th { height: 44px; padding: 0 8.8px; border-bottom: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 500; line-height: 16px; text-align: left; } .ds-table td { height: 53.8px; padding: 8.8px; border-bottom: 1px solid var(--border); } .ds-table tbody tr:hover { background: var(--accent); } .ds-num { text-align: right; font-variant-numeric: tabular-nums; } .ds-muted { color: var(--muted-foreground); } .ds-code { font-family: var(--font-mono); font-size: 12px; line-height: 16px; color: var(--foreground); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Signal Console",
+    "overview": "Shortie looks like an instrument panel built by someone who respects your attention. The chrome is quiet: near-black graphite in dark mode, warm paper white in light mode, thin hairlines instead of boxes, and almost no shadow. Against that quiet, a single electric indigo carries every action, every active state, and the first data series. The indigo is the signal. Everything else is the surface it lands on.\n\nDensity is dashboard-dense but never cramped. Rows are 54px, controls are 35px tall, and gaps are one step wider than the Tailwind default so a 4-up KPI row still breathes on a 1280px screen. Type stays small and precise: 14px body, 12px labels, tabular numerals for every number that can change. Weight, not size, does most of the hierarchy work.\n\nThe mood is calm and technical, closer to a network monitor than a marketing site. No gradients on surfaces, no decorative illustrations, no glow. Motion is limited to state feedback: 150ms colour and opacity transitions, 100ms popover entrances. If a screen looks busy, the fix is to remove a border or a badge, not to add a colour.",
+    "keyCharacteristics": [
+      "One accent (electric indigo) doing all signalling work, under 10% of any screen.",
+      "Tonal layering instead of drop shadows: background, sidebar, card, popover.",
+      "12px controls, 16px cards, pill badges. Radius increases with surface size.",
+      "Hairline borders at 1px, never 2px. Borders separate, they do not decorate.",
+      "Tabular numerals for metrics; 14px body, 12px labels, no display type in product UI."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Electric indigo appears on at most three elements per screen: the primary action, the active navigation item, and one data series or highlighted metric. If a fourth indigo element appears, one of them is wrong.", "section": "colors" },
+      { "name": "The Tinted Wash Rule", "body": "Selection and hover on a neutral surface use Indigo Wash, never a raw gray. The wash is the only place the accent is allowed to be quiet.", "section": "colors" },
+      { "name": "The Contrast Floor Rule", "body": "Muted text clears 4.5:1 and field borders clear 3:1 against their own surface. If a new neutral fails, fix the neutral, not the rule.", "section": "colors" },
+      { "name": "The Tabular Number Rule", "body": "Every metric, count, and timestamp uses font-variant-numeric: tabular-nums. Numbers that shift width while updating are a defect.", "section": "typography" },
+      { "name": "The One Family Rule", "body": "Do not add a serif or a second display face. If a screen needs more contrast, increase weight to 600 or size by one step.", "section": "typography" },
+      { "name": "The Three Heights Rule", "body": "Header 52.8px, controls 35.2px, table rows 53.8px. New components snap to one of these or they are wrong.", "section": "layout" },
+      { "name": "The Gutter Rule", "body": "Page gutters are the only place 26.4px is used. Inside cards, stay at 17.6px or less.", "section": "layout" },
+      { "name": "The Flat-By-Default Rule", "body": "A card at rest has no visible shadow, only a ring. If a card looks lifted, the ring is too strong.", "section": "elevation" },
+      { "name": "The Float Exception Rule", "body": "Only overlays that leave the document flow may use a shadow with visible offset. Inline surfaces never do.", "section": "elevation" },
+      { "name": "The Radius Ladder Rule", "body": "8px for inline navigation, 12px for controls, 16px for cards, pill for status. Do not invent a fifth radius.", "section": "shapes" },
+      { "name": "The Hairline Rule", "body": "Separators are 1px and use the hairline token. Never use a background fill as a divider.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do use electric indigo for exactly one primary action per view.",
+      "Do use the font-heading utility for card titles, sheet headers, and drawer titles so weight stays consistent.",
+      "Do use tabular-nums on every metric, count, and timestamp.",
+      "Do keep card padding at 17.6px and page gutters at 26.4px on desktop.",
+      "Do use Indigo Wash for hover and selection on neutral surfaces.",
+      "Do give every icon-only button an accessible label and a 35.2px hit area.",
+      "Do keep prose at 14px and 70ch or less."
+    ],
+    "donts": [
+      "Don't add a second accent hue. Charts step in lightness, not hue.",
+      "Don't use drop shadows on cards or inline surfaces. Use the ring.",
+      "Don't use 2px borders, decorative dividers, or background fills as separators.",
+      "Don't set display type above 30px in product UI. 30px is the KPI ceiling.",
+      "Don't put indigo on body text, table headers, or long-form links.",
+      "Don't use the danger colour for emphasis. It means error or destruction only.",
+      "Don't invent a fifth radius or a second font family.",
+      "Don't ship placeholder metrics, fake testimonials, or navigation links without a real destination."
+    ]
+  }
+}

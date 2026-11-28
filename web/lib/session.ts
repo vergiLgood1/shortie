@@ -27,8 +27,8 @@ export const getSession = cache(async (): Promise<SessionUser | null> => {
   const cookie = await sessionCookieHeader()
   if (!cookie) return null
 
-  const res = await goFetch("/api/auth/me", { cookie })
-  if (!res.ok) return null
+  const res = await goFetch("/api/auth/me", { cookie }).catch(() => null)
+  if (!res || !res.ok) return null
 
   const body = (await res.json()) as { user?: SessionUser }
   return body.user ?? null

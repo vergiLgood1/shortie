@@ -44,7 +44,7 @@ func NewHandler(svc *Service, cfg config.Config, opts ...Option) http.Handler {
 	mux.HandleFunc("POST /api/auth/logout", h.logout)
 
 	if h.flows != nil {
-		eh := &emailHandler{flows: h.flows, page: template.Must(template.New("email").Parse(emailPage))}
+		eh := &emailHandler{flows: h.flows, baseURL: cfg.BaseURL, page: template.Must(template.New("email").Parse(emailPage))}
 		mux.HandleFunc("GET /api/auth/verify", eh.verify)
 		mux.HandleFunc("POST /api/auth/password/reset", eh.requestReset)
 		mux.HandleFunc("GET /api/auth/password/reset/confirm", eh.resetForm)

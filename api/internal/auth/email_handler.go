@@ -5,12 +5,14 @@ import (
 	"errors"
 	"html/template"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
 type emailHandler struct {
-	flows *EmailFlows
-	page  *template.Template
+	flows   *EmailFlows
+	baseURL string
+	page    *template.Template
 }
 
 // emailPage renders one message, or the reset form when Token is set.
@@ -25,14 +27,6 @@ const emailPage = `<!doctype html>
 <main>
 <h1>{{.Title}}</h1>
 <p>{{.Body}}</p>
-{{if .Token}}
-<form method="post" action="/api/auth/password/reset/confirm">
-<input type="hidden" name="token" value="{{.Token}}">
-<p><label for="password">New password (at least 12 characters)</label><br>
-<input id="password" name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></p>
-<button type="submit">Set new password</button>
-</form>
-{{end}}
 <p><a href="/">Shortie</a></p>
 </main>
 </body>
@@ -42,7 +36,6 @@ const emailPage = `<!doctype html>
 type pageData struct {
 	Title string
 	Body  string
-	Token string
 }
 
 func (h *emailHandler) render(w http.ResponseWriter, status int, data pageData) {
@@ -56,7 +49,16 @@ func (h *emailHandler) render(w http.ResponseWriter, status int, data pageData) 
 }
 
 func (h *emailHandler) verify(w http.ResponseWriter, r *http.Request) {
+	jsonRequest := strings.Contains(r.Header.Get("Accept"), "application/json")
 	if err := h.flows.Verify(r.Context(), r.URL.Query().Get("token")); err != nil {
+		if jsonRequest {
+			if errors.Is(err, ErrInvalidToken) {
+				writeEmailError(w, http.StatusBadRequest, "invalid_token", "this link is expired or already used")
+				return
+			}
+			writeEmailError(w, http.StatusInternalServerError, "internal", "could not verify the email")
+			return
+		}
 		if errors.Is(err, ErrInvalidToken) {
 			h.render(w, http.StatusBadRequest, pageData{
 				Title: "Link not usable",
@@ -68,6 +70,10 @@ func (h *emailHandler) verify(w http.ResponseWriter, r *http.Request) {
 			Title: "Could not verify",
 			Body:  "Something went wrong. Please try the link again in a minute.",
 		})
+		return
+	}
+	if jsonRequest {
+		writeEmailJSON(w, http.StatusOK, map[string]string{"status": "verified"})
 		return
 	}
 	h.render(w, http.StatusOK, pageData{
@@ -99,12 +105,13 @@ func (h *emailHandler) requestReset(w http.ResponseWriter, r *http.Request) {
 	writeEmailJSON(w, http.StatusAccepted, map[string]string{"status": "accepted"})
 }
 
+// resetForm hands the token to the Next page that owns the form. Links mailed
+// before that page existed keep working, they just land on the new UI.
 func (h *emailHandler) resetForm(w http.ResponseWriter, r *http.Request) {
-	h.render(w, http.StatusOK, pageData{
-		Title: "Choose a new password",
-		Body:  "Pick something you have not used here before. Signing in again will be required on every device.",
-		Token: r.URL.Query().Get("token"),
-	})
+	target := h.baseURL + "/reset-password?token=" + url.QueryEscape(r.URL.Query().Get("token"))
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Location", target)
+	w.WriteHeader(http.StatusFound)
 }
 
 func (h *emailHandler) resetSubmit(w http.ResponseWriter, r *http.Request) {

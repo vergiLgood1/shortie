@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -270,5 +271,111 @@ func TestFailedResendKeepsPreviousLinkAlive(t *testing.T) {
 	}
 	if used != 1 || unused != 1 {
 		t.Fatalf("reset tokens = %d used, %d unused, want 1 and 1", used, unused)
+	}
+}
+
+func TestVerificationLinkTargetsNext(t *testing.T) {
+	ctx := context.Background()
+	flows, fake, _, _, q := newFlows(t)
+
+	user, _, err := auth.NewService(q, time.Now).Signup(ctx, "next-verify@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	if err := flows.SendVerification(ctx, user.ID); err != nil {
+		t.Fatalf("SendVerification() error = %v", err)
+	}
+	if !strings.Contains(fake.LastMessage().HTML, "https://shorte.id/verify-email?token=") {
+		t.Fatalf("verification email does not point at the Next page: %q", fake.LastMessage().HTML)
+	}
+}
+
+func TestResetLinkTargetsNext(t *testing.T) {
+	ctx := context.Background()
+	flows, fake, c, _, q := newFlows(t)
+
+	if _, _, err := auth.NewService(q, c.Now).Signup(ctx, "next-reset@shortie.test", "rahasia12345"); err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	if err := flows.SendReset(ctx, "next-reset@shortie.test"); err != nil {
+		t.Fatalf("SendReset() error = %v", err)
+	}
+	if !strings.Contains(fake.LastMessage().HTML, "https://shorte.id/reset-password?token=") {
+		t.Fatalf("reset email does not point at the Next page: %q", fake.LastMessage().HTML)
+	}
+}
+
+func TestVerifyReturnsJSONWhenAsked(t *testing.T) {
+	ctx := context.Background()
+	flows, fake, c, _, q := newFlows(t)
+
+	user, _, err := auth.NewService(q, c.Now).Signup(ctx, "json-verify@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	if err := flows.SendVerification(ctx, user.ID); err != nil {
+		t.Fatalf("SendVerification() error = %v", err)
+	}
+	token := tokenFrom(t, fake.LastMessage())
+
+	h := auth.NewHandler(auth.NewService(q, c.Now), config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/verify?token="+token, nil)
+	req.Header.Set("Accept", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200: %s", rec.Code, rec.Body)
+	}
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
+		t.Fatalf("content type = %q, want JSON", ct)
+	}
+	var body map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if body["status"] != "verified" {
+		t.Fatalf("status field = %q, want verified", body["status"])
+	}
+}
+
+func TestVerifyReturnsJSONOnBadToken(t *testing.T) {
+	flows, _, c, _, q := newFlows(t)
+
+	h := auth.NewHandler(auth.NewService(q, c.Now), config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/verify?token=nonsense", nil)
+	req.Header.Set("Accept", "application/json")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400: %s", rec.Code, rec.Body)
+	}
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if body.Error.Code != "invalid_token" {
+		t.Fatalf("code = %q, want invalid_token", body.Error.Code)
+	}
+}
+
+func TestResetConfirmRedirects(t *testing.T) {
+	flows, _, c, _, q := newFlows(t)
+
+	h := auth.NewHandler(auth.NewService(q, c.Now), config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/password/reset/confirm?token=abc", nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusSeeOther && rec.Code != http.StatusFound {
+		t.Fatalf("status = %d, want a redirect", rec.Code)
+	}
+	if got := rec.Header().Get("Location"); got != "https://shorte.id/reset-password?token=abc" {
+		t.Fatalf("Location = %q, want the Next reset page", got)
 	}
 }

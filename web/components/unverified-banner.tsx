@@ -40,7 +40,12 @@ export function UnverifiedBanner({ email }: { email: string }) {
         </div>
         <div className="flex items-center gap-3 pl-6 sm:pl-0">
           {message ? (
-            <p role="status" className="text-muted-foreground text-xs">
+            <p
+              role={state === "error" ? "alert" : "status"}
+              className={
+                state === "error" ? "text-destructive text-xs" : "text-muted-foreground text-xs"
+              }
+            >
               {message}
             </p>
           ) : null}

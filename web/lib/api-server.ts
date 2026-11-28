@@ -1,5 +1,6 @@
 import "server-only"
 
+import type { Link } from "./api-client"
 import { API_URL } from "./upstream"
 
 type GoFetchInit = {
@@ -32,4 +33,31 @@ export async function goFetch(path: string, init: GoFetchInit = {}): Promise<Res
     cache: "no-store",
     redirect: init.redirect ?? "follow",
   })
+}
+
+export type OverviewRange = "7d" | "30d" | "90d"
+
+export type Overview = {
+  range: OverviewRange
+  from: string
+  to: string
+  links_total: number
+  links_active: number
+  clicks_all_time: number
+  clicks: number
+  clicks_previous: number
+  bots: number
+  clicks_by_day: { day: string; clicks: number }[]
+  device_split: { name: string; clicks: number }[]
+  top_links: { id: number; slug: string; title: string; clicks: number }[]
+  recent_links: Link[]
+}
+
+export async function getOverview(
+  range: OverviewRange,
+  cookie: string | null,
+): Promise<Overview> {
+  const res = await goFetch(`/api/overview?range=${range}`, { cookie })
+  if (!res.ok) throw new Error("could not load the overview")
+  return (await res.json()) as Overview
 }

@@ -18,3 +18,11 @@ Read `DESIGN.md` before any UI change. It is the normative contract for colour, 
 - Use `tabular-nums` on every metric, count, and timestamp.
 - Never ship placeholder metrics, fake testimonials, or nav links without a real destination.
 - UI copy is English.
+
+## Routing
+
+`app/[slug]/route.ts` owns every unmatched single-segment path, because short
+links share the web origin. Every top-level page must therefore be a static
+route: a page placed under a new dynamic segment (`app/[something]/page.tsx`)
+would be shadowed by the short-link handler. Add pages at a literal path such as
+`app/dashboard/...` or `app/(auth)/login/...`.

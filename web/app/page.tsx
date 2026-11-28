@@ -1,19 +1,30 @@
+import Link from "next/link"
+
 import { Button } from "@/components/ui/button"
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
+    <main className="flex min-h-svh items-center justify-center p-6">
+      <div className="flex w-full max-w-lg flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
+            Shortie
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight text-balance">
+            Short links, with the clicks that come back.
+          </h1>
+          <p className="text-muted-foreground text-pretty">
+            Make a link that fits in a message. Then see how many people followed it, on
+            which device, and which links earned their keep.
+          </p>
         </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
+        <div className="flex flex-wrap gap-3">
+          <Button render={<Link href="/signup" />}>Create account</Button>
+          <Button variant="outline" render={<Link href="/login" />}>
+            Sign in
+          </Button>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

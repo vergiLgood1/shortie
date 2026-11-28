@@ -6,7 +6,7 @@ import { requireSession } from "@/lib/session"
 // The signed-in shell. requireSession() runs on the server before any child
 // renders, so an expired cookie redirects without a client-side flash.
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireSession()
+  const user = await requireSession()
 
   return (
     <SidebarProvider
@@ -17,7 +17,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" />
+      <AppSidebar variant="inset" user={user} />
       <SidebarInset>
         <SiteHeader />
         <div className="flex flex-1 flex-col">

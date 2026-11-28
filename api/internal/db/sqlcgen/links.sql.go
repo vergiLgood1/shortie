@@ -77,9 +77,13 @@ func (q *Queries) GetLinkByID(ctx context.Context, id int64) (Link, error) {
 
 const getLinkBySlug = `-- name: GetLinkBySlug :one
 SELECT id, user_id, slug, destination, title, click_count, created_at, updated_at, disabled_at FROM links
-WHERE slug = $1
+WHERE lower(slug) = $1
+ORDER BY (slug = $1) DESC
+LIMIT 1
 `
 
+// The redirect handler lowercases the path segment, so a link saved before
+// slugs became lowercase-only still has to resolve.
 func (q *Queries) GetLinkBySlug(ctx context.Context, slug string) (Link, error) {
 	row := q.db.QueryRow(ctx, getLinkBySlug, slug)
 	var i Link

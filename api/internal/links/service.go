@@ -29,7 +29,7 @@ const (
 	maxDestinationLen = 2048
 	maxTitleLen       = 200
 	maxSlugAttempts   = 5
-	slugAlphabet      = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+	slugAlphabet      = "abcdefghijklmnopqrstuvwxyz0123456789"
 	slugLength        = 7
 )
 
@@ -302,7 +302,9 @@ func toLink(row sqlcgen.Link) Link {
 	}
 }
 
-// RandomSlug returns a 7 character base62 slug.
+// RandomSlug returns a 7 character base36 slug. The alphabet is lowercase
+// because the redirect handler lowercases the path segment, and a mixed-case
+// slug would never match itself.
 func RandomSlug() (string, error) {
 	buf := make([]byte, slugLength)
 	if _, err := rand.Read(buf); err != nil {

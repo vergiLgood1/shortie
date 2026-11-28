@@ -187,6 +187,31 @@ func TestUpdateRejectsLongTitle(t *testing.T) {
 	}
 }
 
+// Slugs created before the alphabet lost its uppercase characters are still
+// stored mixed case. The redirect handler lowercases the path, so the lookup
+// has to meet it halfway.
+func TestLookupFindsLegacyMixedCaseSlug(t *testing.T) {
+	_, q := dbtest.Setup(t)
+	user := createUser(t, q, "mixed-case@shortie.test")
+	ctx := context.Background()
+
+	if _, err := q.InsertLink(ctx, sqlcgen.InsertLinkParams{
+		UserID:      user.ID,
+		Slug:        "QTSHxCF",
+		Destination: "https://example.test/mixed",
+	}); err != nil {
+		t.Fatalf("InsertLink() error = %v", err)
+	}
+
+	got, err := links.NewDBStore(q).Lookup(ctx, "qtshxcf")
+	if err != nil {
+		t.Fatalf("Lookup() error = %v", err)
+	}
+	if got.Slug != "QTSHxCF" {
+		t.Fatalf("Lookup().Slug = %q, want QTSHxCF", got.Slug)
+	}
+}
+
 func TestGetReturnsOwnLinkOnly(t *testing.T) {
 	svc, _, q := newService(t)
 	owner := createUser(t, q, "get-owner@shortie.test")

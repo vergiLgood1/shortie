@@ -4,8 +4,12 @@ VALUES ($1, $2, $3, $4)
 RETURNING *;
 
 -- name: GetLinkBySlug :one
+-- The redirect handler lowercases the path segment, so a link saved before
+-- slugs became lowercase-only still has to resolve.
 SELECT * FROM links
-WHERE slug = $1;
+WHERE lower(slug) = sqlc.arg(slug)
+ORDER BY (slug = sqlc.arg(slug)) DESC
+LIMIT 1;
 
 -- name: GetLinkByID :one
 SELECT * FROM links

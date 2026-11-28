@@ -25,6 +25,8 @@ type Querier interface {
 	DisableLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetEmailTokenByHash(ctx context.Context, tokenHash []byte) (EmailToken, error)
 	GetLinkByID(ctx context.Context, id int64) (Link, error)
+	// The redirect handler lowercases the path segment, so a link saved before
+	// slugs became lowercase-only still has to resolve.
 	GetLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetLinkIDBySlug(ctx context.Context, slug string) (int64, error)
 	GetSessionByTokenHash(ctx context.Context, tokenHash []byte) (Session, error)

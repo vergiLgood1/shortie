@@ -1,5 +1,7 @@
 import { ClicksAreaChart } from "@/components/dashboard/clicks-area-chart"
+import { DevicePieChart } from "@/components/dashboard/device-pie-chart"
 import { OverviewCards } from "@/components/dashboard/overview-cards"
+import { TopLinksBarChart } from "@/components/dashboard/top-links-bar-chart"
 import { getOverview, type OverviewRange } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
 
@@ -25,6 +27,10 @@ export default async function Page({
       <OverviewCards data={data} />
       <div className="px-4 lg:px-6">
         <ClicksAreaChart data={data} range={range} />
+      </div>
+      <div className="grid grid-cols-1 gap-4 px-4 lg:grid-cols-2 lg:px-6">
+        <DevicePieChart data={data.device_split} />
+        <TopLinksBarChart data={data.top_links} />
       </div>
     </>
   )

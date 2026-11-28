@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     >
       <AppSidebar variant="inset" user={user} />
       <SidebarInset>
-        <SiteHeader />
+        <SiteHeader user={user} />
         {user.email_verified ? null : <UnverifiedBanner email={user.email} />}
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">

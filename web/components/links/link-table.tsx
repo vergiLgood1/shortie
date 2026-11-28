@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { CreateLinkDialog } from "@/components/links/create-link-dialog"
 import { ApiClientError, listLinks, type Link, type LinksPage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
@@ -227,7 +228,9 @@ export function LinkTable({
             <Button variant="outline" size="sm" onClick={() => setSearch("")}>
               Clear search
             </Button>
-          ) : null}
+          ) : (
+            <CreateLinkDialog disabled={!canCreate} label="Create your first link" />
+          )}
         </div>
       ) : null}
 

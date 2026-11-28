@@ -218,6 +218,23 @@ func (s *Service) Delete(ctx context.Context, userID, id int64) error {
 	return nil
 }
 
+// Get returns one link owned by userID, or ErrNotFound. Missing and
+// not-yours are the same error so the endpoint cannot be used to probe which
+// ids exist.
+func (s *Service) Get(ctx context.Context, userID, id int64) (Link, error) {
+	row, err := s.q.GetLinkByID(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Link{}, ErrNotFound
+	}
+	if err != nil {
+		return Link{}, fmt.Errorf("links: load: %w", err)
+	}
+	if row.UserID != userID {
+		return Link{}, ErrNotFound
+	}
+	return toLink(row), nil
+}
+
 // OwnerOf returns the user that owns a link, or ErrNotFound.
 func (s *Service) OwnerOf(ctx context.Context, id int64) (int64, error) {
 	row, err := s.q.GetLinkByID(ctx, id)

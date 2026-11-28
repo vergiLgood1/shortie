@@ -186,3 +186,101 @@ func TestUpdateRejectsLongTitle(t *testing.T) {
 		t.Fatalf("Update() error = %v, want ErrTitleTooLong", err)
 	}
 }
+
+func TestGetReturnsOwnLinkOnly(t *testing.T) {
+	svc, _, q := newService(t)
+	owner := createUser(t, q, "get-owner@shortie.test")
+	intruder := createUser(t, q, "get-intruder@shortie.test")
+	ctx := context.Background()
+
+	created, err := svc.Create(ctx, owner.ID, links.CreateInput{Destination: "https://example.test/get"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	got, err := svc.Get(ctx, owner.ID, created.ID)
+	if err != nil {
+		t.Fatalf("Get(owner) error = %v", err)
+	}
+	if got.Slug != created.Slug {
+		t.Fatalf("Get(owner).Slug = %q, want %q", got.Slug, created.Slug)
+	}
+
+	if _, err := svc.Get(ctx, intruder.ID, created.ID); !errors.Is(err, links.ErrNotFound) {
+		t.Fatalf("Get(intruder) error = %v, want ErrNotFound", err)
+	}
+
+	if _, err := svc.Get(ctx, owner.ID, created.ID+9999); !errors.Is(err, links.ErrNotFound) {
+		t.Fatalf("Get(missing) error = %v, want ErrNotFound", err)
+	}
+}
+
+func TestGetLinkHandlerStatuses(t *testing.T) {
+	_, q := dbtest.Setup(t)
+	ctx := context.Background()
+
+	authSvc := auth.NewService(q, time.Now)
+	_, ownerToken, err := authSvc.Signup(ctx, "get-handler-owner@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup(owner) error = %v", err)
+	}
+	_, intruderToken, err := authSvc.Signup(ctx, "get-handler-intruder@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup(intruder) error = %v", err)
+	}
+	owner, err := authSvc.UserFromToken(ctx, ownerToken)
+	if err != nil {
+		t.Fatalf("UserFromToken(owner) error = %v", err)
+	}
+
+	svc := links.NewService(q, links.NewCache(16, time.Minute), allowAll{})
+	link, err := svc.Create(ctx, owner.ID, links.CreateInput{Destination: "https://example.test/handler"})
+	if err != nil {
+		t.Fatalf("Create() error = %v", err)
+	}
+
+	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc))
+	path := "/api/links/" + strconv.FormatInt(link.ID, 10)
+
+	anon := httptest.NewRequest(http.MethodGet, path, nil)
+	anonRec := httptest.NewRecorder()
+	handler.ServeHTTP(anonRec, anon)
+	if anonRec.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous status = %d, want 401", anonRec.Code)
+	}
+
+	badID := httptest.NewRequest(http.MethodGet, "/api/links/abc", nil)
+	badID.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: ownerToken})
+	badRec := httptest.NewRecorder()
+	handler.ServeHTTP(badRec, badID)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("bad id status = %d, want 400", badRec.Code)
+	}
+
+	asIntruder := httptest.NewRequest(http.MethodGet, path, nil)
+	asIntruder.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: intruderToken})
+	intruderRec := httptest.NewRecorder()
+	handler.ServeHTTP(intruderRec, asIntruder)
+	if intruderRec.Code != http.StatusNotFound {
+		t.Fatalf("intruder status = %d, want 404", intruderRec.Code)
+	}
+
+	asOwner := httptest.NewRequest(http.MethodGet, path, nil)
+	asOwner.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: ownerToken})
+	ownerRec := httptest.NewRecorder()
+	handler.ServeHTTP(ownerRec, asOwner)
+	if ownerRec.Code != http.StatusOK {
+		t.Fatalf("owner status = %d, want 200: %s", ownerRec.Code, ownerRec.Body)
+	}
+	var body struct {
+		Link struct {
+			Slug string `json:"slug"`
+		} `json:"link"`
+	}
+	if err := json.Unmarshal(ownerRec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if body.Link.Slug != link.Slug {
+		t.Fatalf("body slug = %q, want %q", body.Link.Slug, link.Slug)
+	}
+}

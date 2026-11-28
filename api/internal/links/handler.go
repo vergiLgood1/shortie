@@ -20,6 +20,7 @@ func NewHandler(svc *Service) http.Handler {
 	h := &Handler{svc: svc}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/links", h.list)
+	mux.HandleFunc("GET /api/links/{id}", h.get)
 	mux.HandleFunc("POST /api/links", h.create)
 	mux.HandleFunc("PATCH /api/links/{id}", h.update)
 	mux.HandleFunc("DELETE /api/links/{id}", h.remove)
@@ -97,6 +98,26 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 		next = encodeCursor(last.CreatedAt, last.ID)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"links": out, "next_cursor": next})
+}
+
+func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
+	user, ok := httpx.UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "sign in required")
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_id", "link id must be a number")
+		return
+	}
+
+	link, err := h.svc.Get(r.Context(), user.ID, id)
+	if err != nil {
+		writeLinkError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"link": payload(link)})
 }
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {

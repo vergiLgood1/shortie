@@ -66,7 +66,7 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		writeLinkError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]any{"link": payload(link)})
+	writeJSON(w, http.StatusCreated, map[string]any{"link": Payload(link)})
 }
 
 func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
@@ -90,7 +90,7 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 
 	out := make([]map[string]any, 0, len(links))
 	for _, l := range links {
-		out = append(out, payload(l))
+		out = append(out, Payload(l))
 	}
 	next := ""
 	if len(links) == 50 {
@@ -117,7 +117,7 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		writeLinkError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"link": payload(link)})
+	writeJSON(w, http.StatusOK, map[string]any{"link": Payload(link)})
 }
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
@@ -142,7 +142,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		writeLinkError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"link": payload(link)})
+	writeJSON(w, http.StatusOK, map[string]any{"link": Payload(link)})
 }
 
 func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
@@ -164,7 +164,7 @@ func (h *Handler) remove(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func payload(l Link) map[string]any {
+func Payload(l Link) map[string]any {
 	return map[string]any{
 		"id":          l.ID,
 		"slug":        l.Slug,

@@ -30,6 +30,7 @@ type Deps struct {
 	Auth        *auth.Service
 	Links       *links.Service
 	Stats       *analytics.StatsService
+	Overview    *analytics.OverviewService
 	Recorder    *analytics.Recorder
 	EmailFlows  *auth.EmailFlows
 	Abuse       *abuse.Service
@@ -55,6 +56,7 @@ func NewRouter(d Deps) http.Handler {
 
 	linksHandler := httpx.RequireUser(d.Auth)(links.NewHandler(d.Links))
 	statsHandler := httpx.RequireUser(d.Auth)(analytics.NewHandler(d.Stats, d.Links))
+	overviewHandler := httpx.RequireUser(d.Auth)(analytics.NewOverviewHandler(d.Overview, d.Links))
 	abuseHandler := abuse.NewHandler(d.Abuse)
 
 	signupLimit := httpx.NewLimiter(3, time.Minute)
@@ -102,6 +104,7 @@ func NewRouter(d Deps) http.Handler {
 		)))
 	}
 	mux.Handle("GET /api/links/{id}/stats", statsHandler)
+	mux.Handle("GET /api/overview", overviewHandler)
 	mux.Handle("/api/links", linksHandler)
 	mux.Handle("/api/links/", linksHandler)
 

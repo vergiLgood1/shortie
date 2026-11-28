@@ -84,6 +84,7 @@ func main() {
 		Auth:        authSvc,
 		Links:       links.NewService(q, cache, blocklist),
 		Stats:       analytics.NewStatsService(q),
+		Overview:    analytics.NewOverviewService(q),
 		Recorder:    recorder,
 		EmailFlows:  auth.NewEmailFlows(q, sender, cfg.BaseURL, time.Now),
 		Abuse:       abuse.NewService(q),

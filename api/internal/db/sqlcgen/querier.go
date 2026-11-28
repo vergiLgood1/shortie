@@ -36,6 +36,11 @@ type Querier interface {
 	ListOpenReports(ctx context.Context, rowLimit int32) ([]ListOpenReportsRow, error)
 	MarkEmailTokenUsed(ctx context.Context, arg MarkEmailTokenUsedParams) (int64, error)
 	MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) error
+	OverviewClicksPerDay(ctx context.Context, arg OverviewClicksPerDayParams) ([]OverviewClicksPerDayRow, error)
+	OverviewDeviceSplit(ctx context.Context, arg OverviewDeviceSplitParams) ([]OverviewDeviceSplitRow, error)
+	OverviewRange(ctx context.Context, arg OverviewRangeParams) (OverviewRangeRow, error)
+	OverviewTopLinks(ctx context.Context, arg OverviewTopLinksParams) ([]OverviewTopLinksRow, error)
+	OverviewTotals(ctx context.Context, ownerID int64) (OverviewTotalsRow, error)
 	ReconcileClickCount(ctx context.Context, slug string) (int64, error)
 	TopCountries(ctx context.Context, arg TopCountriesParams) ([]TopCountriesRow, error)
 	TopDevices(ctx context.Context, arg TopDevicesParams) ([]TopDevicesRow, error)

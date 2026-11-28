@@ -53,3 +53,51 @@ WHERE link_id = sqlc.arg(link_id)
 GROUP BY 1
 ORDER BY clicks DESC, name ASC
 LIMIT 5;
+
+-- name: OverviewTotals :one
+SELECT
+    (SELECT count(*) FROM links l WHERE l.user_id = sqlc.arg(owner_id))::bigint AS links_total,
+    (SELECT count(*) FROM links l WHERE l.user_id = sqlc.arg(owner_id) AND l.disabled_at IS NULL)::bigint AS links_active,
+    (SELECT count(*) FROM clicks c JOIN links l ON l.id = c.link_id
+     WHERE l.user_id = sqlc.arg(owner_id) AND c.is_bot = false)::bigint AS clicks_all_time;
+
+-- name: OverviewRange :one
+SELECT count(*) FILTER (WHERE c.is_bot = false)::bigint AS clicks,
+       count(*) FILTER (WHERE c.is_bot = true)::bigint  AS bots
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND c.clicked_at >= sqlc.arg(from_at)
+  AND c.clicked_at < sqlc.arg(to_at);
+
+-- name: OverviewClicksPerDay :many
+SELECT to_char(date_trunc('day', c.clicked_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')::text AS day,
+       count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND c.is_bot = false
+  AND c.clicked_at >= sqlc.arg(from_at)
+  AND c.clicked_at < sqlc.arg(to_at)
+GROUP BY 1
+ORDER BY 1;
+
+-- name: OverviewDeviceSplit :many
+SELECT coalesce(c.device_class, 'unknown')::text AS name,
+       count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND c.is_bot = false
+  AND c.clicked_at >= sqlc.arg(from_at)
+  AND c.clicked_at < sqlc.arg(to_at)
+GROUP BY 1
+ORDER BY clicks DESC, name ASC;
+
+-- name: OverviewTopLinks :many
+SELECT l.id, l.slug, coalesce(l.title, '')::text AS title, count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND c.is_bot = false
+  AND c.clicked_at >= sqlc.arg(from_at)
+  AND c.clicked_at < sqlc.arg(to_at)
+GROUP BY l.id, l.slug, l.title
+ORDER BY clicks DESC, l.slug ASC
+LIMIT 5;

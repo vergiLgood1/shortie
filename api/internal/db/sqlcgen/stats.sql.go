@@ -81,6 +81,190 @@ func (q *Queries) ClicksPerDay(ctx context.Context, arg ClicksPerDayParams) ([]C
 	return items, nil
 }
 
+const overviewClicksPerDay = `-- name: OverviewClicksPerDay :many
+SELECT to_char(date_trunc('day', c.clicked_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')::text AS day,
+       count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = $1
+  AND c.is_bot = false
+  AND c.clicked_at >= $2
+  AND c.clicked_at < $3
+GROUP BY 1
+ORDER BY 1
+`
+
+type OverviewClicksPerDayParams struct {
+	OwnerID int64
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OverviewClicksPerDayRow struct {
+	Day    string
+	Clicks int64
+}
+
+func (q *Queries) OverviewClicksPerDay(ctx context.Context, arg OverviewClicksPerDayParams) ([]OverviewClicksPerDayRow, error) {
+	rows, err := q.db.Query(ctx, overviewClicksPerDay, arg.OwnerID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OverviewClicksPerDayRow
+	for rows.Next() {
+		var i OverviewClicksPerDayRow
+		if err := rows.Scan(&i.Day, &i.Clicks); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const overviewDeviceSplit = `-- name: OverviewDeviceSplit :many
+SELECT coalesce(c.device_class, 'unknown')::text AS name,
+       count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = $1
+  AND c.is_bot = false
+  AND c.clicked_at >= $2
+  AND c.clicked_at < $3
+GROUP BY 1
+ORDER BY clicks DESC, name ASC
+`
+
+type OverviewDeviceSplitParams struct {
+	OwnerID int64
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OverviewDeviceSplitRow struct {
+	Name   string
+	Clicks int64
+}
+
+func (q *Queries) OverviewDeviceSplit(ctx context.Context, arg OverviewDeviceSplitParams) ([]OverviewDeviceSplitRow, error) {
+	rows, err := q.db.Query(ctx, overviewDeviceSplit, arg.OwnerID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OverviewDeviceSplitRow
+	for rows.Next() {
+		var i OverviewDeviceSplitRow
+		if err := rows.Scan(&i.Name, &i.Clicks); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const overviewRange = `-- name: OverviewRange :one
+SELECT count(*) FILTER (WHERE c.is_bot = false)::bigint AS clicks,
+       count(*) FILTER (WHERE c.is_bot = true)::bigint  AS bots
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = $1
+  AND c.clicked_at >= $2
+  AND c.clicked_at < $3
+`
+
+type OverviewRangeParams struct {
+	OwnerID int64
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OverviewRangeRow struct {
+	Clicks int64
+	Bots   int64
+}
+
+func (q *Queries) OverviewRange(ctx context.Context, arg OverviewRangeParams) (OverviewRangeRow, error) {
+	row := q.db.QueryRow(ctx, overviewRange, arg.OwnerID, arg.FromAt, arg.ToAt)
+	var i OverviewRangeRow
+	err := row.Scan(&i.Clicks, &i.Bots)
+	return i, err
+}
+
+const overviewTopLinks = `-- name: OverviewTopLinks :many
+SELECT l.id, l.slug, coalesce(l.title, '')::text AS title, count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = $1
+  AND c.is_bot = false
+  AND c.clicked_at >= $2
+  AND c.clicked_at < $3
+GROUP BY l.id, l.slug, l.title
+ORDER BY clicks DESC, l.slug ASC
+LIMIT 5
+`
+
+type OverviewTopLinksParams struct {
+	OwnerID int64
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OverviewTopLinksRow struct {
+	ID     int64
+	Slug   string
+	Title  string
+	Clicks int64
+}
+
+func (q *Queries) OverviewTopLinks(ctx context.Context, arg OverviewTopLinksParams) ([]OverviewTopLinksRow, error) {
+	rows, err := q.db.Query(ctx, overviewTopLinks, arg.OwnerID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OverviewTopLinksRow
+	for rows.Next() {
+		var i OverviewTopLinksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.Clicks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const overviewTotals = `-- name: OverviewTotals :one
+SELECT
+    (SELECT count(*) FROM links l WHERE l.user_id = $1)::bigint AS links_total,
+    (SELECT count(*) FROM links l WHERE l.user_id = $1 AND l.disabled_at IS NULL)::bigint AS links_active,
+    (SELECT count(*) FROM clicks c JOIN links l ON l.id = c.link_id
+     WHERE l.user_id = $1 AND c.is_bot = false)::bigint AS clicks_all_time
+`
+
+type OverviewTotalsRow struct {
+	LinksTotal    int64
+	LinksActive   int64
+	ClicksAllTime int64
+}
+
+func (q *Queries) OverviewTotals(ctx context.Context, ownerID int64) (OverviewTotalsRow, error) {
+	row := q.db.QueryRow(ctx, overviewTotals, ownerID)
+	var i OverviewTotalsRow
+	err := row.Scan(&i.LinksTotal, &i.LinksActive, &i.ClicksAllTime)
+	return i, err
+}
+
 const topCountries = `-- name: TopCountries :many
 SELECT coalesce(country, 'unknown')::text AS name,
        count(*)::bigint AS clicks

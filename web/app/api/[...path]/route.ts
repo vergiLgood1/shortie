@@ -10,6 +10,9 @@ const dropHeaders = new Set([
   "transfer-encoding",
   "connection",
   "keep-alive",
+  // Set-Cookie is copied below from getSetCookie() so multiple cookies keep
+  // their own header line instead of being folded into one.
+  "set-cookie",
 ])
 
 async function forward(request: Request, context: RouteContext): Promise<Response> {

@@ -2,10 +2,24 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { CopyIcon, ExternalLinkIcon, SearchIcon } from "lucide-react"
+import {
+  CopyIcon,
+  ExternalLinkIcon,
+  MoreHorizontalIcon,
+  PencilIcon,
+  SearchIcon,
+  Trash2Icon,
+} from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -17,6 +31,8 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { CreateLinkDialog } from "@/components/links/create-link-dialog"
+import { DeleteLinkDialog } from "@/components/links/delete-link-dialog"
+import { EditLinkDialog } from "@/components/links/edit-link-dialog"
 import { ApiClientError, listLinks, type Link, type LinksPage } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 
@@ -46,6 +62,8 @@ export function LinkTable({
   const [error, setError] = useState("")
   const [copiedId, setCopiedId] = useState<number | null>(null)
   const [reloadKey, setReloadKey] = useState(0)
+  const [editId, setEditId] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<Link | null>(null)
 
   const firstRender = useRef(true)
 
@@ -195,16 +213,41 @@ export function LinkTable({
                       {dateFormat.format(new Date(row.created_at))}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Open /${row.slug}`}
-                        render={
-                          <a href={`/${row.slug}`} target="_blank" rel="noreferrer" />
-                        }
-                      >
-                        <ExternalLinkIcon />
-                      </Button>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-label={`Actions for /${row.slug}`}
+                            />
+                          }
+                        >
+                          <MoreHorizontalIcon />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-40">
+                          <DropdownMenuItem onClick={() => setEditId(row.id)}>
+                            <PencilIcon />
+                            Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => setDeleting(row)}
+                          >
+                            <Trash2Icon />
+                            Delete
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            render={
+                              <a href={`/${row.slug}`} target="_blank" rel="noreferrer" />
+                            }
+                          >
+                            <ExternalLinkIcon />
+                            Open
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -233,6 +276,21 @@ export function LinkTable({
           )}
         </div>
       ) : null}
+
+      <EditLinkDialog
+        linkId={editId}
+        open={editId !== null}
+        onOpenChange={(open) => {
+          if (!open) setEditId(null)
+        }}
+      />
+      <DeleteLinkDialog
+        link={deleting}
+        open={deleting !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleting(null)
+        }}
+      />
 
       {cursor ? (
         <div className={cn("flex justify-center", loading && "opacity-50")}>

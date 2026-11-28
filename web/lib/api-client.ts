@@ -26,18 +26,22 @@ export class ApiClientError extends Error {
   }
 }
 
-async function toJson<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    let body: ApiErrorBody = {
-      error: { code: "unknown", message: "Something went wrong. Try again." },
-    }
-    try {
-      body = (await res.json()) as ApiErrorBody
-    } catch {
-      // Keep the fallback.
-    }
-    throw new ApiClientError(body)
+async function throwIfNotOk(res: Response): Promise<void> {
+  if (res.ok) return
+
+  let body: ApiErrorBody = {
+    error: { code: "unknown", message: "Something went wrong. Try again." },
   }
+  try {
+    body = (await res.json()) as ApiErrorBody
+  } catch {
+    // Keep the fallback.
+  }
+  throw new ApiClientError(body)
+}
+
+async function toJson<T>(res: Response): Promise<T> {
+  await throwIfNotOk(res)
   return (await res.json()) as T
 }
 
@@ -53,4 +57,31 @@ export async function listLinks(params: {
     headers: { accept: "application/json" },
   })
   return toJson<LinksPage>(res)
+}
+
+export async function getLink(id: number): Promise<Link> {
+  const res = await fetch(`/api/links/${id}`, { headers: { accept: "application/json" } })
+  const body = await toJson<{ link: Link }>(res)
+  return body.link
+}
+
+export type LinkPatch = {
+  destination?: string
+  title?: string
+  disabled?: boolean
+}
+
+export async function updateLink(id: number, patch: LinkPatch): Promise<Link> {
+  const res = await fetch(`/api/links/${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(patch),
+  })
+  const body = await toJson<{ link: Link }>(res)
+  return body.link
+}
+
+export async function deleteLink(id: number): Promise<void> {
+  const res = await fetch(`/api/links/${id}`, { method: "DELETE" })
+  await throwIfNotOk(res)
 }

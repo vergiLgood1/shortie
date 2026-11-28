@@ -144,8 +144,9 @@ hanya lapisan service dan handler.
   mengembalikan `ErrNotFound` bila `row.UserID != userID`. Kepemilikan diperiksa
   di service, bukan di handler, supaya aturannya satu tempat dengan `Update` dan
   `Delete`.
-- `200` dengan bentuk yang sama seperti `list`, `401` tanpa sesi, `400
-  invalid_id` untuk id non-numerik, `404 not_found` untuk link milik orang lain.
+- `200` dengan `{"link": <payload>}`, payload yang sama seperti satu baris `list`.
+  `401` tanpa sesi, `400 invalid_id` untuk id non-numerik, `404 not_found` untuk
+  link milik orang lain.
 - Milik orang lain dan tidak ada dijawab sama, supaya tidak ada oracle
   keberadaan link.
 
@@ -328,9 +329,11 @@ Pemakaian Zod dibatasi pada input yang tidak pernah sampai ke Go:
 
 1. **`?next=` setelah login.** Harus path relatif dan tidak boleh diawali `//`.
    Ini vektor open redirect.
-2. **Cookie yang kita tulis sendiri.** Tema dan status banner dismissed. Nilai
-   di luar skema diabaikan, bukan dipercaya.
-3. **Allowlist path BFF.** Union dari literal path dan pola id numerik.
+2. **Allowlist path BFF.** Union dari literal path dan pola id numerik.
+
+Tidak ada cookie yang kita tulis sendiri: `next-themes` menyimpan tema di
+`localStorage`, dan banner verifikasi tidak bisa ditutup di cakupan ini. Jadi
+tidak ada skema cookie yang perlu dibuat.
 
 Form memakai atribut HTML (`required`, `type="email"`, `minLength`, `pattern`)
 untuk UX. Error dari Go ditampilkan lewat `error.code`. Tidak ada schema Zod

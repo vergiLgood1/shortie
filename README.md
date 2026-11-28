@@ -10,7 +10,7 @@ free tiers with one process, one database, and no monthly bill beyond a domain.
 | Part | State |
 |---|---|
 | API (auth, links, redirect, stats, abuse, admin CLI) | done, tested |
-| Web pages and dashboard | next, waiting on visual direction |
+| Web pages and dashboard | done for the signed-in scope, tested by hand |
 | Live deployment | not deployed yet |
 | Warm and cold latency numbers | not measured yet |
 
@@ -22,6 +22,7 @@ output from `infra/scripts/measure.sh`.
 | Layer | Choice | Why |
 |---|---|---|
 | Language | Go, standard library `net/http` | one static binary, no framework to keep updated |
+| Web | Next.js 16 App Router, Tailwind, shadcn/ui | server components read the API, the browser never holds an API token |
 | Database | Postgres on Neon, `pgx/v5` + `sqlc` | typed queries without an ORM; scale to zero fits free tier |
 | Migrations | `goose` embedded in the binary | no separate migration runner on a free host |
 | Hosting | Render free web service, Docker | sleeps after idle, which the design accepts |
@@ -32,9 +33,18 @@ output from `infra/scripts/measure.sh`.
 ## How a request flows
 
 ```
-                    Cloudflare
-                        |  adds X-Origin-Secret, CF-Connecting-IP, CF-IPCountry
-                        v
+                            Browser
+                           |  pages, forms, /api/*
+                           v
+               Next.js (web/, one origin)
+               |                    |
+   /api/* pass-through        server components
+   (BFF, injects the secret)  (direct fetch)
+               \                    /
+                v                  v
+                        Cloudflare
+                            |  X-Origin-Secret, CF-Connecting-IP, CF-IPCountry
+                            v
    Render (one Go process, 512 MB)
    +--------------------------------------------------+
    | RequestID -> RealIP -> AccessLog -> RequireOrigin |
@@ -64,30 +74,32 @@ initdb -D /tmp/shortie-pg -U postgres --auth=trust
 pg_ctl -D /tmp/shortie-pg -o "-p 55432 -k /tmp" start
 createdb -h 127.0.0.1 -p 55432 -U postgres shortie_test
 
-# 2. the service
+# 2. the API. BASE_URL is the web origin, because it is what the browser
+#    Origin header and the links in email are compared against.
 cd api
 DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
-IP_SALT='dev-salt' BASE_URL='http://localhost:8080' \
+IP_SALT='dev-salt' BASE_URL='http://localhost:3000' \
 MIGRATE_ON_START=true go run ./cmd/shortie
 
-# 3. try it
-curl -s -X POST localhost:8080/api/auth/signup \
-  -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.test","password":"rahasia12345"}' -c /tmp/cookies.txt
+# 3. the web app, in a second terminal
+cd web
+bun install
+cp .env.example .env.local    # API_URL=http://localhost:8080
+bun dev
 
-# 3. confirm the address: without RESEND_API_KEY the link is in the log
-curl -s "localhost:8080/api/auth/verify?token=<token-from-the-log>"
-
-# 4. create a short link
-curl -s -X POST localhost:8080/api/links \
-  -H 'Content-Type: application/json' -b /tmp/cookies.txt \
-  -d '{"destination":"https://example.com","slug":"demo"}'
-curl -i localhost:8080/demo
+# 4. open http://localhost:3000, sign up, and follow the short link you create
 ```
 
+`web/.env.example` lists the two variables the web app reads: `API_URL`, the Go
+origin that server components call directly, and `ORIGIN_SECRET`, the same value
+the API expects when it is not on loopback. The browser never calls the Go
+origin itself: `/api/*` on the Next origin is a pass-through that adds the
+secret and forwards the session cookie.
+
 Without `RESEND_API_KEY` the mailer writes verification and reset links to the
-log instead of sending them. Creating a link requires a verified address; an
-unverified session gets `403 email_unverified`.
+API log instead of sending them. Creating a link requires a verified address; an
+unverified session can sign in and look around, but the create button is
+disabled and the API answers `403 email_unverified`.
 
 ## Tests
 
@@ -100,6 +112,13 @@ TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disa
 Integration tests share one database and serialize themselves with a Postgres
 advisory lock, so `go test ./...` is safe to run as a whole.
 
+```sh
+cd web
+bun run typecheck
+bun run lint
+bun run build
+```
+
 ## API
 
 | Method | Path | Notes |
@@ -108,6 +127,7 @@ advisory lock, so `go test ./...` is safe to run as a whole.
 | `POST` | `/api/auth/login` | session cookie, `SameSite=Lax`, `HttpOnly` |
 | `POST` | `/api/auth/logout` | deletes the session row |
 | `POST` | `/api/auth/verify/resend` | signed in only, 3 per hour per IP, silent when already verified |
+| `GET` | `/api/auth/verify?token=` | confirms the address; JSON when `Accept: application/json`, HTML for links from older emails |
 | `GET` | `/api/auth/me` | `id`, `email`, `email_verified` |
 | `POST` | `/api/auth/password/reset` | same answer for known and unknown addresses |
 | `GET`/`POST` | `/api/auth/password/reset/confirm` | single use, one hour expiry, drops all sessions |
@@ -115,7 +135,9 @@ advisory lock, so `go test ./...` is safe to run as a whole.
 | `POST` | `/api/links` | requires a verified email; custom or random 7 character slug |
 | `PATCH` | `/api/links/{id}` | destination, title, disabled |
 | `DELETE` | `/api/links/{id}` | evicts the cache entry |
+| `GET` | `/api/links/{id}` | one link, `404` for a link owned by someone else |
 | `GET` | `/api/links/{id}/stats?range=7d\|30d` | bots counted separately |
+| `GET` | `/api/overview?range=7d\|30d\|90d` | totals, per-day clicks, device split, top links, five recent links |
 | `POST` | `/api/report` | abuse report, 5 per hour per IP |
 | `GET` | `/{slug}` | 302, `Cache-Control: no-store` |
 | `GET` | `/health` | never touches the database |
@@ -133,6 +155,9 @@ advisory lock, so `go test ./...` is safe to run as a whole.
   their own quotas. Email sends are also capped per address.
 - CSRF: state changes are POST with `SameSite=Lax` plus an `Origin` /
   `Sec-Fetch-Site` check. (typo fixed below)
+- The browser only talks to the Next origin. `/api/*` there is a Route Handler
+  with a path allowlist that injects `X-Origin-Secret`, forwards the session
+  cookie and `CF-Connecting-IP`, and copies `Set-Cookie` unchanged.
 - Destinations allow only `http`/`https` and pass a parent-domain blocklist.
   There is no server-side fetch of a destination.
 - `CF-Connecting-IP` is trusted only with the Cloudflare `X-Origin-Secret`.

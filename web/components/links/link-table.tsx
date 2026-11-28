@@ -45,9 +45,11 @@ const dateFormat = new Intl.DateTimeFormat("en-US", {
 
 export function LinkTable({
   initial,
+  failed,
   canCreate,
 }: {
   initial: LinksPage
+  failed: boolean
   canCreate: boolean
 }) {
   const router = useRouter()
@@ -66,6 +68,14 @@ export function LinkTable({
   const [deleting, setDeleting] = useState<Link | null>(null)
 
   const firstRender = useRef(true)
+
+  // loadMore awaits a request. If the search changed while it was in flight,
+  // the first-page effect has already replaced the rows, so appending the old
+  // page would mix two result sets.
+  const activeQuery = useRef(query)
+  useEffect(() => {
+    activeQuery.current = query
+  }, [query])
 
   useEffect(() => {
     if (firstRender.current) {
@@ -111,8 +121,10 @@ export function LinkTable({
 
   async function loadMore() {
     setLoadingMore(true)
+    const requestedQuery = query
     try {
-      const page = await listLinks({ q: query, cursor })
+      const page = await listLinks({ q: requestedQuery, cursor })
+      if (activeQuery.current !== requestedQuery) return
       setRows((current) => [...current, ...page.links])
       setCursor(page.next_cursor)
     } catch (err) {
@@ -126,6 +138,26 @@ export function LinkTable({
     await navigator.clipboard.writeText(`/${slug}`)
     setCopiedId(id)
     setTimeout(() => setCopiedId(null), 1500)
+  }
+
+  if (failed) {
+    return (
+      <div className="px-4 lg:px-6">
+        <div
+          role="alert"
+          className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-6 py-10"
+        >
+          <p className="font-medium">Could not load your links</p>
+          <p className="text-muted-foreground max-w-md text-sm">
+            The API did not answer, so this is not an empty list. Your links are still
+            there.
+          </p>
+          <Button variant="outline" size="sm" onClick={() => router.refresh()}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (

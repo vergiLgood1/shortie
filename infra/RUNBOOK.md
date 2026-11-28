@@ -35,7 +35,7 @@ the service runs one instance.
 | Session | 7 idle days, 30 days absolute |
 
 Creating a link requires `users.email_verified_at`. Unverified sessions get
-`403 email_unverified`; `POST /api/v1/auth/verify/resend` sends a new link.
+`403 email_unverified`; `POST /api/auth/verify/resend` sends a new link.
 Only the newest verification or reset link works, so an older email stops
 working as soon as a resend is sent.
 

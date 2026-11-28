@@ -20,7 +20,7 @@ func NewHandler(svc *Service) http.Handler {
 	h := &handler{svc: svc, page: template.Must(template.New("report").Parse(reportPage))}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /report", h.form)
-	mux.HandleFunc("POST /api/v1/report", h.submit)
+	mux.HandleFunc("POST /api/report", h.submit)
 	return mux
 }
 
@@ -134,7 +134,7 @@ const reportPage = `<!doctype html>
 {{if .Body}}<p>{{.Body}}</p>{{else}}
 <p>Shortie is a small independent URL shortener. If a link points to malware,
 phishing, or anything else that should not be public, say so here.</p>
-<form method="post" action="/api/v1/report">
+<form method="post" action="/api/report">
 <p><label for="slug">Short link slug</label><br>
 <input id="slug" name="slug" required minlength="1" maxlength="32" autocomplete="off"></p>
 <p><label for="reason">What is wrong with it</label><br>

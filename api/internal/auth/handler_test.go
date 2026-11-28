@@ -37,14 +37,14 @@ func postJSON(t *testing.T, h http.Handler, path string, body any) *httptest.Res
 func TestSignupRejectsDuplicateEmail(t *testing.T) {
 	h := setupHandler(t)
 
-	first := postJSON(t, h, "/api/v1/auth/signup", map[string]string{
+	first := postJSON(t, h, "/api/auth/signup", map[string]string{
 		"email": "Owner@Shortie.test", "password": "rahasia12345",
 	})
 	if first.Code != http.StatusCreated {
 		t.Fatalf("first signup status = %d, want 201: %s", first.Code, first.Body)
 	}
 
-	second := postJSON(t, h, "/api/v1/auth/signup", map[string]string{
+	second := postJSON(t, h, "/api/auth/signup", map[string]string{
 		"email": "owner@shortie.test", "password": "rahasia12345",
 	})
 	if second.Code != http.StatusConflict {
@@ -55,14 +55,14 @@ func TestSignupRejectsDuplicateEmail(t *testing.T) {
 func TestLoginSetsCookieThenLogoutInvalidates(t *testing.T) {
 	h := setupHandler(t)
 
-	signup := postJSON(t, h, "/api/v1/auth/signup", map[string]string{
+	signup := postJSON(t, h, "/api/auth/signup", map[string]string{
 		"email": "login@shortie.test", "password": "rahasia12345",
 	})
 	if signup.Code != http.StatusCreated {
 		t.Fatalf("signup status = %d, want 201: %s", signup.Code, signup.Body)
 	}
 
-	login := postJSON(t, h, "/api/v1/auth/login", map[string]string{
+	login := postJSON(t, h, "/api/auth/login", map[string]string{
 		"email": "login@shortie.test", "password": "rahasia12345",
 	})
 	if login.Code != http.StatusOK {
@@ -84,7 +84,7 @@ func TestLoginSetsCookieThenLogoutInvalidates(t *testing.T) {
 		t.Fatalf("SameSite = %v, want Lax", cookie.SameSite)
 	}
 
-	logout := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
+	logout := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
 	logout.AddCookie(cookie)
 	logoutRec := httptest.NewRecorder()
 	h.ServeHTTP(logoutRec, logout)
@@ -95,11 +95,11 @@ func TestLoginSetsCookieThenLogoutInvalidates(t *testing.T) {
 
 func TestLoginRejectsWrongPassword(t *testing.T) {
 	h := setupHandler(t)
-	postJSON(t, h, "/api/v1/auth/signup", map[string]string{
+	postJSON(t, h, "/api/auth/signup", map[string]string{
 		"email": "wrong@shortie.test", "password": "rahasia12345",
 	})
 
-	rec := postJSON(t, h, "/api/v1/auth/login", map[string]string{
+	rec := postJSON(t, h, "/api/auth/login", map[string]string{
 		"email": "wrong@shortie.test", "password": "salah-sekali",
 	})
 	if rec.Code != http.StatusUnauthorized {
@@ -110,7 +110,7 @@ func TestLoginRejectsWrongPassword(t *testing.T) {
 func TestSignupRejectsShortPassword(t *testing.T) {
 	h := setupHandler(t)
 
-	rec := postJSON(t, h, "/api/v1/auth/signup", map[string]string{
+	rec := postJSON(t, h, "/api/auth/signup", map[string]string{
 		"email": "short@shortie.test", "password": "sebelaschar",
 	})
 	if rec.Code != http.StatusBadRequest {
@@ -123,7 +123,7 @@ func TestSecureSessionCookieUsesHostPrefix(t *testing.T) {
 	svc := auth.NewService(q, time.Now)
 	h := auth.NewHandler(svc, config.Config{BaseURL: "https://shorte.id"})
 
-	rec := postJSON(t, h, "/api/v1/auth/signup", map[string]string{
+	rec := postJSON(t, h, "/api/auth/signup", map[string]string{
 		"email": "prefix@shortie.test", "password": "rahasia12345",
 	})
 	if rec.Code != http.StatusCreated {

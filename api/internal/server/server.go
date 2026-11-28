@@ -63,17 +63,20 @@ func NewRouter(d Deps) http.Handler {
 	reportLimit := httpx.NewLimiter(5, time.Hour)
 	resendLimit := httpx.NewLimiter(3, time.Hour)
 
-	mux.Handle("/api/v1/auth/signup", signupLimit.Handler(authHandler))
-	mux.Handle("/api/v1/auth/login", loginLimit.Handler(authHandler))
-	mux.Handle("/api/v1/auth/password/reset", resetLimit.Handler(authHandler))
-	mux.Handle("/api/v1/auth/password/reset/confirm", resetLimit.Handler(authHandler))
-	mux.Handle("/api/v1/auth/", authHandler)
+	// Paths carry no version segment on purpose. There is one client, the
+	// dashboard, and it ships from the same repo, so a version prefix would only
+	// add a second name for every route.
+	mux.Handle("/api/auth/signup", signupLimit.Handler(authHandler))
+	mux.Handle("/api/auth/login", loginLimit.Handler(authHandler))
+	mux.Handle("/api/auth/password/reset", resetLimit.Handler(authHandler))
+	mux.Handle("/api/auth/password/reset/confirm", resetLimit.Handler(authHandler))
+	mux.Handle("/api/auth/", authHandler)
 
-	mux.Handle("GET /api/v1/auth/me", httpx.RequireUser(d.Auth)(http.HandlerFunc(me)))
+	mux.Handle("GET /api/auth/me", httpx.RequireUser(d.Auth)(http.HandlerFunc(me)))
 	// RequireUser sits outside the limiter so an anonymous caller cannot burn a
 	// signed-in user's quota.
 	if d.EmailFlows != nil {
-		mux.Handle("POST /api/v1/auth/verify/resend", httpx.RequireUser(d.Auth)(resendLimit.Handler(http.HandlerFunc(
+		mux.Handle("POST /api/auth/verify/resend", httpx.RequireUser(d.Auth)(resendLimit.Handler(http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
 				user, ok := httpx.UserFrom(r.Context())
 				if !ok {
@@ -98,11 +101,11 @@ func NewRouter(d Deps) http.Handler {
 			}),
 		)))
 	}
-	mux.Handle("GET /api/v1/links/{id}/stats", statsHandler)
-	mux.Handle("/api/v1/links", linksHandler)
-	mux.Handle("/api/v1/links/", linksHandler)
+	mux.Handle("GET /api/links/{id}/stats", statsHandler)
+	mux.Handle("/api/links", linksHandler)
+	mux.Handle("/api/links/", linksHandler)
 
-	mux.Handle("POST /api/v1/report", reportLimit.Handler(abuseHandler))
+	mux.Handle("POST /api/report", reportLimit.Handler(abuseHandler))
 	mux.Handle("GET /report", abuseHandler)
 
 	redirectHandler := redirect.New(d.RedirectURL, d.Cache, func(linkID int64, r *http.Request) {

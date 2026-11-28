@@ -74,7 +74,7 @@ func TestReportStoresAndReturns202(t *testing.T) {
 		"reason":         "phishing page",
 		"reporter_email": "victim@example.test",
 	})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/report", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/report", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -94,7 +94,7 @@ func TestReportStoresAndReturns202(t *testing.T) {
 	}
 
 	missing, _ := json.Marshal(map[string]string{"slug": "nope", "reason": "spam"})
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/report", bytes.NewReader(missing))
+	req = httptest.NewRequest(http.MethodPost, "/api/report", bytes.NewReader(missing))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

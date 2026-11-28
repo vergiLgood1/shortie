@@ -127,7 +127,7 @@ func TestResetRequestAnswers202ForKnownAndUnknownEmail(t *testing.T) {
 	h := auth.NewHandler(svc, config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
 	for _, email := range []string{"known@shortie.test", "unknown@shortie.test"} {
 		body, _ := json.Marshal(map[string]string{"email": email})
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password/reset", bytes.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/auth/password/reset", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)
@@ -207,7 +207,7 @@ func TestResetRequestReturns429WhenAddressThrottled(t *testing.T) {
 	h := auth.NewHandler(svc, config.Config{BaseURL: "https://shorte.id"}, auth.WithEmailFlows(flows))
 	post := func(email string) int {
 		body, _ := json.Marshal(map[string]string{"email": email})
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/password/reset", bytes.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/auth/password/reset", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, req)

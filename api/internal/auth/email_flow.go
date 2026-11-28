@@ -78,7 +78,7 @@ func (f *EmailFlows) SendVerification(ctx context.Context, userID int64) error {
 		return err
 	}
 
-	link := f.baseURL + "/api/v1/auth/verify?token=" + token
+	link := f.baseURL + "/api/auth/verify?token=" + token
 	if err := f.m.Send(ctx, user.Email, "Verify your Shortie email", fmt.Sprintf(
 		`<p>Confirm your email so Shortie can reach you about your links.</p><p><a href="%s">Verify email</a></p><p>This link works once and expires in 24 hours.</p>`,
 		html.EscapeString(link))); err != nil {
@@ -125,7 +125,7 @@ func (f *EmailFlows) SendReset(ctx context.Context, email string) error {
 		return err
 	}
 
-	link := f.baseURL + "/api/v1/auth/password/reset/confirm?token=" + token
+	link := f.baseURL + "/api/auth/password/reset/confirm?token=" + token
 	if err := f.m.Send(ctx, user.Email, "Reset your Shortie password", fmt.Sprintf(
 		`<p>Someone asked to reset the password for this Shortie account.</p><p><a href="%s">Choose a new password</a></p><p>This link works once and expires in one hour. Ignore the email if this was not you.</p>`,
 		html.EscapeString(link))); err != nil {

@@ -19,10 +19,10 @@ type Handler struct {
 func NewHandler(svc *Service) http.Handler {
 	h := &Handler{svc: svc}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/links", h.list)
-	mux.HandleFunc("POST /api/v1/links", h.create)
-	mux.HandleFunc("PATCH /api/v1/links/{id}", h.update)
-	mux.HandleFunc("DELETE /api/v1/links/{id}", h.remove)
+	mux.HandleFunc("GET /api/links", h.list)
+	mux.HandleFunc("POST /api/links", h.create)
+	mux.HandleFunc("PATCH /api/links/{id}", h.update)
+	mux.HandleFunc("DELETE /api/links/{id}", h.remove)
 	return mux
 }
 

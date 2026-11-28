@@ -26,7 +26,7 @@ const emailPage = `<!doctype html>
 <h1>{{.Title}}</h1>
 <p>{{.Body}}</p>
 {{if .Token}}
-<form method="post" action="/api/v1/auth/password/reset/confirm">
+<form method="post" action="/api/auth/password/reset/confirm">
 <input type="hidden" name="token" value="{{.Token}}">
 <p><label for="password">New password (at least 12 characters)</label><br>
 <input id="password" name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></p>

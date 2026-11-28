@@ -43,7 +43,7 @@ output from `infra/scripts/measure.sh`.
    |                     |                             |
    |                     +-> 302 no-store + click event|
    |                                                   |
-   |  /api/v1/...   -> auth, links, stats, report      |
+   |  /api/...   -> auth, links, stats, report      |
    |  /health       -> no database access             |
    +--------------------------------------------------+
               |                          |
@@ -71,15 +71,15 @@ IP_SALT='dev-salt' BASE_URL='http://localhost:8080' \
 MIGRATE_ON_START=true go run ./cmd/shortie
 
 # 3. try it
-curl -s -X POST localhost:8080/api/v1/auth/signup \
+curl -s -X POST localhost:8080/api/auth/signup \
   -H 'Content-Type: application/json' \
   -d '{"email":"you@example.test","password":"rahasia12345"}' -c /tmp/cookies.txt
 
 # 3. confirm the address: without RESEND_API_KEY the link is in the log
-curl -s "localhost:8080/api/v1/auth/verify?token=<token-from-the-log>"
+curl -s "localhost:8080/api/auth/verify?token=<token-from-the-log>"
 
 # 4. create a short link
-curl -s -X POST localhost:8080/api/v1/links \
+curl -s -X POST localhost:8080/api/links \
   -H 'Content-Type: application/json' -b /tmp/cookies.txt \
   -d '{"destination":"https://example.com","slug":"demo"}'
 curl -i localhost:8080/demo
@@ -104,19 +104,19 @@ advisory lock, so `go test ./...` is safe to run as a whole.
 
 | Method | Path | Notes |
 |---|---|---|
-| `POST` | `/api/v1/auth/signup` | sets the session cookie, mails a verification link, 3 per minute per IP |
-| `POST` | `/api/v1/auth/login` | session cookie, `SameSite=Lax`, `HttpOnly` |
-| `POST` | `/api/v1/auth/logout` | deletes the session row |
-| `POST` | `/api/v1/auth/verify/resend` | signed in only, 3 per hour per IP, silent when already verified |
-| `GET` | `/api/v1/auth/me` | `id`, `email`, `email_verified` |
-| `POST` | `/api/v1/auth/password/reset` | same answer for known and unknown addresses |
-| `GET`/`POST` | `/api/v1/auth/password/reset/confirm` | single use, one hour expiry, drops all sessions |
-| `GET` | `/api/v1/links` | cursor paginated, `?q=` filters slug and destination |
-| `POST` | `/api/v1/links` | requires a verified email; custom or random 7 character slug |
-| `PATCH` | `/api/v1/links/{id}` | destination, title, disabled |
-| `DELETE` | `/api/v1/links/{id}` | evicts the cache entry |
-| `GET` | `/api/v1/links/{id}/stats?range=7d\|30d` | bots counted separately |
-| `POST` | `/api/v1/report` | abuse report, 5 per hour per IP |
+| `POST` | `/api/auth/signup` | sets the session cookie, mails a verification link, 3 per minute per IP |
+| `POST` | `/api/auth/login` | session cookie, `SameSite=Lax`, `HttpOnly` |
+| `POST` | `/api/auth/logout` | deletes the session row |
+| `POST` | `/api/auth/verify/resend` | signed in only, 3 per hour per IP, silent when already verified |
+| `GET` | `/api/auth/me` | `id`, `email`, `email_verified` |
+| `POST` | `/api/auth/password/reset` | same answer for known and unknown addresses |
+| `GET`/`POST` | `/api/auth/password/reset/confirm` | single use, one hour expiry, drops all sessions |
+| `GET` | `/api/links` | cursor paginated, `?q=` filters slug and destination |
+| `POST` | `/api/links` | requires a verified email; custom or random 7 character slug |
+| `PATCH` | `/api/links/{id}` | destination, title, disabled |
+| `DELETE` | `/api/links/{id}` | evicts the cache entry |
+| `GET` | `/api/links/{id}/stats?range=7d\|30d` | bots counted separately |
+| `POST` | `/api/report` | abuse report, 5 per hour per IP |
 | `GET` | `/{slug}` | 302, `Cache-Control: no-store` |
 | `GET` | `/health` | never touches the database |
 

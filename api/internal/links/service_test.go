@@ -144,7 +144,7 @@ func TestPatchOtherUsersLinkReturns404(t *testing.T) {
 
 	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc))
 	body, _ := json.Marshal(map[string]string{"destination": "https://evil.test"})
-	path := "/api/v1/links/" + strconv.FormatInt(link.ID, 10)
+	path := "/api/links/" + strconv.FormatInt(link.ID, 10)
 
 	asIntruder := httptest.NewRequest(http.MethodPatch, path, bytes.NewReader(body))
 	asIntruder.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: intruderToken})

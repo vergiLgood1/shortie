@@ -104,11 +104,11 @@ type handler struct {
 	now    func() time.Time
 }
 
-// NewHandler serves GET /api/v1/links/{id}/stats.
+// NewHandler serves GET /api/links/{id}/stats.
 func NewHandler(stats *StatsService, owners OwnerResolver) http.Handler {
 	h := &handler{stats: stats, owners: owners, now: time.Now}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/links/{id}/stats", h.get)
+	mux.HandleFunc("GET /api/links/{id}/stats", h.get)
 	return mux
 }
 

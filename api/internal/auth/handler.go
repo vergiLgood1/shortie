@@ -39,16 +39,16 @@ func NewHandler(svc *Service, cfg config.Config, opts ...Option) http.Handler {
 		opt(h)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/v1/auth/signup", h.signup)
-	mux.HandleFunc("POST /api/v1/auth/login", h.login)
-	mux.HandleFunc("POST /api/v1/auth/logout", h.logout)
+	mux.HandleFunc("POST /api/auth/signup", h.signup)
+	mux.HandleFunc("POST /api/auth/login", h.login)
+	mux.HandleFunc("POST /api/auth/logout", h.logout)
 
 	if h.flows != nil {
 		eh := &emailHandler{flows: h.flows, page: template.Must(template.New("email").Parse(emailPage))}
-		mux.HandleFunc("GET /api/v1/auth/verify", eh.verify)
-		mux.HandleFunc("POST /api/v1/auth/password/reset", eh.requestReset)
-		mux.HandleFunc("GET /api/v1/auth/password/reset/confirm", eh.resetForm)
-		mux.HandleFunc("POST /api/v1/auth/password/reset/confirm", eh.resetSubmit)
+		mux.HandleFunc("GET /api/auth/verify", eh.verify)
+		mux.HandleFunc("POST /api/auth/password/reset", eh.requestReset)
+		mux.HandleFunc("GET /api/auth/password/reset/confirm", eh.resetForm)
+		mux.HandleFunc("POST /api/auth/password/reset/confirm", eh.resetSubmit)
 	}
 	return mux
 }

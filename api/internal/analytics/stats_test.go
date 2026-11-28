@@ -130,7 +130,7 @@ func TestStatsHandlerHidesOtherUsersLink(t *testing.T) {
 	}
 
 	h := httpx.RequireUser(authSvc)(analytics.NewHandler(analytics.NewStatsService(q), linkSvc))
-	path := "/api/v1/links/" + strconv.FormatInt(link.ID, 10) + "/stats"
+	path := "/api/links/" + strconv.FormatInt(link.ID, 10) + "/stats"
 
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	req.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: intruderToken})

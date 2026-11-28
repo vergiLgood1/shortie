@@ -82,7 +82,7 @@ func TestRequireOriginBlocksCrossSite(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest(tc.method, "/api/v1/links", nil)
+			req := httptest.NewRequest(tc.method, "/api/links", nil)
 			if tc.origin != "" {
 				req.Header.Set("Origin", tc.origin)
 			}
@@ -106,14 +106,14 @@ func TestRateLimitTenPerMinute(t *testing.T) {
 
 	for i := 1; i <= 10; i++ {
 		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/links", nil))
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/links", nil))
 		if rec.Code != http.StatusOK {
 			t.Fatalf("request %d status = %d, want 200", i, rec.Code)
 		}
 	}
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/v1/links", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/links", nil))
 	if rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("request 11 status = %d, want 429", rec.Code)
 	}

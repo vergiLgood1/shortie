@@ -80,7 +80,7 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 	}
 
 	body, _ := json.Marshal(map[string]string{"email": "flow@shortie.test", "password": "rahasia12345"})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/signup", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	signup := do(t, h, req)
 	if signup.Code != http.StatusCreated {
@@ -102,13 +102,13 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 
 	// A new account must confirm its address before it can publish links.
 	token := tokenFromMessage(t, fake.LastMessage().HTML)
-	verify := do(t, h, httptest.NewRequest(http.MethodGet, "/api/v1/auth/verify?token="+token, nil))
+	verify := do(t, h, httptest.NewRequest(http.MethodGet, "/api/auth/verify?token="+token, nil))
 	if verify.Code != http.StatusOK {
 		t.Fatalf("verify = %d, want 200: %s", verify.Code, verify.Body)
 	}
 
 	create, _ := json.Marshal(map[string]string{"destination": "https://example.test/launch", "slug": "launch"})
-	req = httptest.NewRequest(http.MethodPost, "/api/v1/links", bytes.NewReader(create))
+	req = httptest.NewRequest(http.MethodPost, "/api/links", bytes.NewReader(create))
 	req.Header.Set("Content-Type", "application/json")
 	req.AddCookie(cookie)
 	created := do(t, h, req)
@@ -137,7 +137,7 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 	}
 	linkID := payload.Link.ID
 
-	statsPath := "/api/v1/links/" + strconv.FormatInt(linkID, 10) + "/stats?range=7d"
+	statsPath := "/api/links/" + strconv.FormatInt(linkID, 10) + "/stats?range=7d"
 	req = httptest.NewRequest(http.MethodGet, statsPath, nil)
 	req.AddCookie(cookie)
 	stats := do(t, h, req)
@@ -157,14 +157,14 @@ func TestFullFlowSignupCreateRedirectStats(t *testing.T) {
 func TestMeRequiresSessionAndReturnsVerificationFlag(t *testing.T) {
 	h, _, _ := newRouter(t)
 
-	anon := do(t, h, httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil))
+	anon := do(t, h, httptest.NewRequest(http.MethodGet, "/api/auth/me", nil))
 	if anon.Code != http.StatusUnauthorized {
 		t.Fatalf("anonymous /me = %d, want 401", anon.Code)
 	}
 
 	cookie := signupCookie(t, h, "me@shortie.test")
 
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/auth/me", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/auth/me", nil)
 	req.AddCookie(cookie)
 	rec := do(t, h, req)
 	if rec.Code != http.StatusOK {
@@ -193,7 +193,7 @@ func TestMeRequiresSessionAndReturnsVerificationFlag(t *testing.T) {
 func signupCookie(t *testing.T, h http.Handler, email string) *http.Cookie {
 	t.Helper()
 	body, _ := json.Marshal(map[string]string{"email": email, "password": "rahasia12345"})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/signup", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := do(t, h, req)
 	if rec.Code != http.StatusCreated {
@@ -222,7 +222,7 @@ func tokenFromMessage(t *testing.T, html string) string {
 func TestResendVerificationIsSessionBoundRateLimitedAndIdempotent(t *testing.T) {
 	h, fake, _ := newRouter(t)
 
-	anon := do(t, h, httptest.NewRequest(http.MethodPost, "/api/v1/auth/verify/resend", nil))
+	anon := do(t, h, httptest.NewRequest(http.MethodPost, "/api/auth/verify/resend", nil))
 	if anon.Code != http.StatusUnauthorized {
 		t.Fatalf("anonymous resend = %d, want 401", anon.Code)
 	}
@@ -233,7 +233,7 @@ func TestResendVerificationIsSessionBoundRateLimitedAndIdempotent(t *testing.T) 
 	}
 
 	post := func() int {
-		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/verify/resend", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/auth/verify/resend", nil)
 		req.AddCookie(cookie)
 		return do(t, h, req).Code
 	}
@@ -246,7 +246,7 @@ func TestResendVerificationIsSessionBoundRateLimitedAndIdempotent(t *testing.T) 
 	}
 
 	token := tokenFromMessage(t, fake.LastMessage().HTML)
-	verify := do(t, h, httptest.NewRequest(http.MethodGet, "/api/v1/auth/verify?token="+token, nil))
+	verify := do(t, h, httptest.NewRequest(http.MethodGet, "/api/auth/verify?token="+token, nil))
 	if verify.Code != http.StatusOK {
 		t.Fatalf("verify = %d, want 200: %s", verify.Code, verify.Body)
 	}
@@ -275,7 +275,7 @@ func TestRouterWithoutEmailFlowsStillServesSignup(t *testing.T) {
 		t.Fatal("signup failed without an email flow")
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/verify/resend", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/verify/resend", nil)
 	req.AddCookie(cookie)
 	if code := do(t, h, req).Code; code != http.StatusNotFound {
 		t.Fatalf("resend without a mailer = %d, want 404", code)
@@ -287,7 +287,7 @@ func TestCreateLinkRequiresVerifiedEmail(t *testing.T) {
 	cookie := signupCookie(t, h, "unverified@shortie.test")
 
 	body, _ := json.Marshal(map[string]string{"destination": "https://example.test"})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/links", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/links", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.AddCookie(cookie)
 
@@ -311,7 +311,7 @@ func TestSignupIsRateLimited(t *testing.T) {
 	}
 
 	body, _ := json.Marshal(map[string]string{"email": "limit4@shortie.test", "password": "rahasia12345"})
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/signup", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/auth/signup", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	if code := do(t, h, req).Code; code != http.StatusTooManyRequests {
 		t.Fatalf("fourth signup = %d, want 429", code)

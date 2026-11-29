@@ -13,14 +13,16 @@ import (
 )
 
 type Handler struct {
-	svc *Service
+	svc     *Service
+	baseURL string
 }
 
-func NewHandler(svc *Service) http.Handler {
-	h := &Handler{svc: svc}
+func NewHandler(svc *Service, baseURL string) http.Handler {
+	h := &Handler{svc: svc, baseURL: baseURL}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/links", h.list)
 	mux.HandleFunc("GET /api/links/{id}", h.get)
+	mux.HandleFunc("GET /api/links/{id}/qr.svg", h.qr)
 	mux.HandleFunc("POST /api/links", h.create)
 	mux.HandleFunc("PATCH /api/links/{id}", h.update)
 	mux.HandleFunc("DELETE /api/links/{id}", h.remove)
@@ -118,6 +120,38 @@ func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"link": Payload(link)})
+}
+
+// qr serves the code as SVG. The payload is built from the configured origin,
+// never from the request host.
+func (h *Handler) qr(w http.ResponseWriter, r *http.Request) {
+	user, ok := httpx.UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "sign in required")
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "not_found", "link not found")
+		return
+	}
+
+	link, err := h.svc.Get(r.Context(), user.ID, id)
+	if errors.Is(err, ErrNotFound) {
+		writeError(w, http.StatusNotFound, "not_found", "link not found")
+		return
+	}
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "could not load the link")
+		return
+	}
+
+	scale := parseQRScale(r.URL.Query().Get("scale"))
+	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(http.StatusOK)
+	_ = writeQRSVG(w, QRPayload(h.baseURL, link.Slug), scale)
 }
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {

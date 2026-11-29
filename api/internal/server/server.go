@@ -54,7 +54,7 @@ func NewRouter(d Deps) http.Handler {
 	}
 	authHandler := auth.NewHandler(d.Auth, d.Config, authOpts...)
 
-	linksHandler := httpx.RequireUser(d.Auth)(links.NewHandler(d.Links))
+	linksHandler := httpx.RequireUser(d.Auth)(links.NewHandler(d.Links, d.Config.BaseURL))
 	statsHandler := httpx.RequireUser(d.Auth)(analytics.NewHandler(d.Stats, d.Links))
 	overviewHandler := httpx.RequireUser(d.Auth)(analytics.NewOverviewHandler(d.Overview, d.Links))
 	abuseHandler := abuse.NewHandler(d.Abuse)

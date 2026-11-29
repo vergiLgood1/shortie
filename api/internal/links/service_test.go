@@ -142,7 +142,7 @@ func TestPatchOtherUsersLinkReturns404(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc))
+	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc, "https://shorte.id"))
 	body, _ := json.Marshal(map[string]string{"destination": "https://evil.test"})
 	path := "/api/links/" + strconv.FormatInt(link.ID, 10)
 
@@ -264,7 +264,7 @@ func TestGetLinkHandlerStatuses(t *testing.T) {
 		t.Fatalf("Create() error = %v", err)
 	}
 
-	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc))
+	handler := httpx.RequireUser(authSvc)(links.NewHandler(svc, "https://shorte.id"))
 	path := "/api/links/" + strconv.FormatInt(link.ID, 10)
 
 	anon := httptest.NewRequest(http.MethodGet, path, nil)

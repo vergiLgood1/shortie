@@ -324,3 +324,29 @@ func TestOverviewHandlerDefaultsToSevenDays(t *testing.T) {
 		t.Errorf("clicks_by_day empty, want one bucket per day")
 	}
 }
+
+func TestOverviewBucketsOneDayPerWindowDay(t *testing.T) {
+	pool, q := dbtest.Setup(t)
+	ctx := context.Background()
+	userID, _ := seedLink(t, q, "bucketcount")
+	_ = pool
+
+	// The handler builds an unaligned window: now-7d through now. That is seven
+	// full days, so it must not spill into an eighth bucket.
+	to := time.Date(2026, 11, 20, 14, 3, 0, 0, time.UTC)
+	from := to.Add(-7 * 24 * time.Hour)
+
+	got, err := analytics.NewOverviewService(q).Overview(ctx, userID, from, to)
+	if err != nil {
+		t.Fatalf("Overview() error = %v", err)
+	}
+
+	if len(got.ClicksByDay) != 7 {
+		t.Fatalf("len(ClicksByDay) = %d, want 7", len(got.ClicksByDay))
+	}
+	first := got.ClicksByDay[0].Day
+	last := got.ClicksByDay[6].Day
+	if first != "2026-11-14" || last != "2026-11-20" {
+		t.Fatalf("buckets = %s..%s, want 2026-11-14..2026-11-20", first, last)
+	}
+}

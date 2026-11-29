@@ -19,18 +19,18 @@ type TopLink struct {
 // Overview is everything the dashboard renders for one range, scoped to the
 // signed-in user. Range is filled in by the handler, which owns the label.
 type Overview struct {
-	Range          string       `json:"range"`
-	From           time.Time    `json:"from"`
-	To             time.Time    `json:"to"`
-	LinksTotal     int64        `json:"links_total"`
-	LinksActive    int64        `json:"links_active"`
-	ClicksAllTime  int64        `json:"clicks_all_time"`
-	Clicks         int64        `json:"clicks"`
-	ClicksPrevious int64        `json:"clicks_previous"`
-	Bots           int64        `json:"bots"`
+	Range          string           `json:"range"`
+	From           time.Time        `json:"from"`
+	To             time.Time        `json:"to"`
+	LinksTotal     int64            `json:"links_total"`
+	LinksActive    int64            `json:"links_active"`
+	ClicksAllTime  int64            `json:"clicks_all_time"`
+	Clicks         int64            `json:"clicks"`
+	ClicksPrevious int64            `json:"clicks_previous"`
+	Bots           int64            `json:"bots"`
 	ClicksByDay    []DeviceDayCount `json:"clicks_by_day"`
-	DeviceSplit    []NamedCount `json:"device_split"`
-	TopLinks       []TopLink    `json:"top_links"`
+	DeviceSplit    []NamedCount     `json:"device_split"`
+	TopLinks       []TopLink        `json:"top_links"`
 }
 
 type OverviewService struct {
@@ -129,10 +129,23 @@ func fillDays(
 		devices[row.Day][row.Device] = row.Clicks
 	}
 
-	out := make([]DeviceDayCount, 0, 32)
-	day := from.UTC().Truncate(24 * time.Hour)
+	// A range is a duration, not a set of dates: now-7d through now touches eight
+	// dates but must read as seven bars. So the bucket count comes from the
+	// window itself and the newest bucket is the day the window ends in, or the
+	// day before when `to` is exactly midnight and therefore exclusive.
+	const dayLength = 24 * time.Hour
+	span := int(to.UTC().Sub(from.UTC()) / dayLength)
+	if span < 1 {
+		span = 1
+	}
 	end := to.UTC()
-	for day.Before(end) {
+	if end.Equal(end.Truncate(dayLength)) {
+		end = end.Add(-time.Nanosecond)
+	}
+	day := end.Truncate(dayLength).AddDate(0, 0, -(span - 1))
+
+	out := make([]DeviceDayCount, 0, span)
+	for !day.After(end) {
 		key := day.Format("2006-01-02")
 		byDevice := devices[key]
 		out = append(out, DeviceDayCount{

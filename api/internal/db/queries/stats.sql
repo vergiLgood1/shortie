@@ -113,3 +113,40 @@ WHERE l.user_id = sqlc.arg(owner_id)
 GROUP BY l.id, l.slug, l.title
 ORDER BY clicks DESC, l.slug ASC
 LIMIT 5;
+
+-- name: LinkHealthClicks :many
+SELECT l.id, l.slug, coalesce(l.title, '')::text AS title, l.destination, l.created_at,
+       count(c.id) FILTER (
+           WHERE c.is_bot = false
+             AND c.clicked_at >= sqlc.arg(from_at)
+             AND c.clicked_at < sqlc.arg(to_at)
+       )::bigint AS clicks,
+       -- sqlc cannot type an aggregate over timestamptz, so the last human
+       -- click crosses the boundary as RFC3339 text and Go parses it.
+       coalesce(
+           to_char(max(c.clicked_at) FILTER (WHERE c.is_bot = false) AT TIME ZONE 'UTC',
+                   'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+           ''
+       )::text AS last_clicked_at
+FROM links l
+LEFT JOIN clicks c ON c.link_id = l.id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND l.disabled_at IS NULL
+GROUP BY l.id
+ORDER BY l.slug;
+
+-- name: LinkHealthOpenReports :many
+SELECT r.link_id, count(*)::bigint AS reports
+FROM link_reports r
+JOIN links l ON l.id = r.link_id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND r.resolved_at IS NULL
+GROUP BY r.link_id;
+
+-- name: LinkHealthDuplicateDestinations :many
+SELECT destination, array_agg(slug ORDER BY slug)::text[] AS slugs
+FROM links
+WHERE user_id = sqlc.arg(owner_id)
+  AND disabled_at IS NULL
+GROUP BY destination
+HAVING count(*) > 1;

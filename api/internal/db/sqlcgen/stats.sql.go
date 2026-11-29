@@ -81,6 +81,140 @@ func (q *Queries) ClicksPerDay(ctx context.Context, arg ClicksPerDayParams) ([]C
 	return items, nil
 }
 
+const linkHealthClicks = `-- name: LinkHealthClicks :many
+SELECT l.id, l.slug, coalesce(l.title, '')::text AS title, l.destination, l.created_at,
+       count(c.id) FILTER (
+           WHERE c.is_bot = false
+             AND c.clicked_at >= $1
+             AND c.clicked_at < $2
+       )::bigint AS clicks,
+       -- sqlc cannot type an aggregate over timestamptz, so the last human
+       -- click crosses the boundary as RFC3339 text and Go parses it.
+       coalesce(
+           to_char(max(c.clicked_at) FILTER (WHERE c.is_bot = false) AT TIME ZONE 'UTC',
+                   'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+           ''
+       )::text AS last_clicked_at
+FROM links l
+LEFT JOIN clicks c ON c.link_id = l.id
+WHERE l.user_id = $3
+  AND l.disabled_at IS NULL
+GROUP BY l.id
+ORDER BY l.slug
+`
+
+type LinkHealthClicksParams struct {
+	FromAt  time.Time
+	ToAt    time.Time
+	OwnerID int64
+}
+
+type LinkHealthClicksRow struct {
+	ID            int64
+	Slug          string
+	Title         string
+	Destination   string
+	CreatedAt     time.Time
+	Clicks        int64
+	LastClickedAt string
+}
+
+func (q *Queries) LinkHealthClicks(ctx context.Context, arg LinkHealthClicksParams) ([]LinkHealthClicksRow, error) {
+	rows, err := q.db.Query(ctx, linkHealthClicks, arg.FromAt, arg.ToAt, arg.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LinkHealthClicksRow
+	for rows.Next() {
+		var i LinkHealthClicksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Title,
+			&i.Destination,
+			&i.CreatedAt,
+			&i.Clicks,
+			&i.LastClickedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const linkHealthDuplicateDestinations = `-- name: LinkHealthDuplicateDestinations :many
+SELECT destination, array_agg(slug ORDER BY slug)::text[] AS slugs
+FROM links
+WHERE user_id = $1
+  AND disabled_at IS NULL
+GROUP BY destination
+HAVING count(*) > 1
+`
+
+type LinkHealthDuplicateDestinationsRow struct {
+	Destination string
+	Slugs       []string
+}
+
+func (q *Queries) LinkHealthDuplicateDestinations(ctx context.Context, ownerID int64) ([]LinkHealthDuplicateDestinationsRow, error) {
+	rows, err := q.db.Query(ctx, linkHealthDuplicateDestinations, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LinkHealthDuplicateDestinationsRow
+	for rows.Next() {
+		var i LinkHealthDuplicateDestinationsRow
+		if err := rows.Scan(&i.Destination, &i.Slugs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const linkHealthOpenReports = `-- name: LinkHealthOpenReports :many
+SELECT r.link_id, count(*)::bigint AS reports
+FROM link_reports r
+JOIN links l ON l.id = r.link_id
+WHERE l.user_id = $1
+  AND r.resolved_at IS NULL
+GROUP BY r.link_id
+`
+
+type LinkHealthOpenReportsRow struct {
+	LinkID  int64
+	Reports int64
+}
+
+func (q *Queries) LinkHealthOpenReports(ctx context.Context, ownerID int64) ([]LinkHealthOpenReportsRow, error) {
+	rows, err := q.db.Query(ctx, linkHealthOpenReports, ownerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LinkHealthOpenReportsRow
+	for rows.Next() {
+		var i LinkHealthOpenReportsRow
+		if err := rows.Scan(&i.LinkID, &i.Reports); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const overviewClicksPerDay = `-- name: OverviewClicksPerDay :many
 SELECT to_char(date_trunc('day', c.clicked_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')::text AS day,
        count(*)::bigint AS clicks

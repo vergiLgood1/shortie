@@ -27,7 +27,7 @@ export default async function DashboardPage({
     <>
       <SectionCards data={overview} />
       <div className="px-4 lg:px-6">
-        <ChartAreaInteractive />
+        <ChartAreaInteractive data={overview.clicks_by_day} range={range} />
       </div>
       <DataTable data={data} />
     </>

@@ -14,7 +14,7 @@ colors:
   mist: "oklch(0.9612 0 0)"
   chip-surface: "oklch(0.8880 0 172.4050)"
   chip-surface-dark: "oklch(0.3000 0.0080 285.7400)"
-  muted-ink: "oklch(0.6050 0 180)"
+  muted-ink: "oklch(0.545 0 180)"
   muted-ink-dark: "oklch(0.6890 0 164.0550)"
   hairline: "oklch(0.9401 0 0)"
   hairline-dark: "oklch(0.3089 0.0038 264.5091)"
@@ -172,7 +172,7 @@ shadcn preset and do not match the roles, so never put a solid indigo in an
 - **Paper** (`oklch(0.994 0 0)`) and **Graphite** (`oklch(0.2195 0.0077 285.74)`): the page background in light and dark.
 - **Card White** (`oklch(1 0 180)`) and **Slate Card** (`oklch(0.2624 0.0093 285.74)`): every raised surface. One step lighter than the page in dark mode, one step lighter than the page in light mode.
 - **Ink** (`oklch(0 0 0)` light, `oklch(0.9881 0 0)` dark): primary text. Pure extremes, no softened near-black.
-- **Muted Ink** (`oklch(0.6050 0 180)` light, `oklch(0.6890 0 164.0550)` dark): secondary text, descriptions, axis labels. Tuned to clear 4.5:1 on both surfaces.
+- **Muted Ink** (`oklch(0.545 0 180)` light, `oklch(0.6890 0 164.0550)` dark): secondary text, descriptions, axis labels. Measures 4.95:1 on card white and 5.5:1 on the dark card; 0.6050 was tried and measured 3.84:1, so it is out.
 - **Chip Surface** (`oklch(0.8880 0 172.405)` light, `oklch(0.3000 0.0080 285.74)` dark): the fill behind status badges and count chips. One step darker than the card in light mode, one step lighter in dark, so a chip reads as inset without needing a border.
 - **Hairline** (`oklch(0.9401 0 0)` light, `oklch(0.3089 0.0038 264.5091)` dark): card rings, table rules, sidebar edge.
 - **Field Border** (`oklch(0.66 0 180)` light, `oklch(0.53 0.01 274)` dark): input and select strokes only, tuned to clear 3:1 against the page.

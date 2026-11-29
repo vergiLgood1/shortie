@@ -1,10 +1,9 @@
 import { ChartAreaInteractive } from "@/components/chart-area-interactive"
 import { DataTable } from "@/components/data-table"
 import { SectionCards } from "@/components/section-cards"
-import { getOverview, type OverviewRange } from "@/lib/api-server"
+import { goFetch, getOverview, type OverviewRange } from "@/lib/api-server"
+import type { Link, LinksPage } from "@/lib/api-client"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
-
-import data from "./data.json"
 
 const allowedRanges: OverviewRange[] = ["7d", "30d", "90d"]
 
@@ -17,11 +16,16 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ range?: string }>
 }) {
-  await requireSession()
+  const user = await requireSession()
   const { range: raw } = await searchParams
   const range = parseRange(raw)
   const cookie = await sessionCookieHeader()
   const overview = await getOverview(range, cookie)
+
+  const linkRes = await goFetch("/api/links", { cookie }).catch(() => null)
+  const links: Link[] = linkRes?.ok
+    ? ((await linkRes.json()) as LinksPage).links
+    : []
 
   return (
     <>
@@ -29,7 +33,7 @@ export default async function DashboardPage({
       <div className="px-4 lg:px-6">
         <ChartAreaInteractive data={overview.clicks_by_day} range={range} />
       </div>
-      <DataTable data={data} />
+      <DataTable links={links} canCreate={user.email_verified} />
     </>
   )
 }

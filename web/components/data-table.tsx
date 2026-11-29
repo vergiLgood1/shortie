@@ -33,16 +33,17 @@ import {
   rowSortingFeature,
   tableFeatures,
   useTable,
-  type ColumnFiltersState,
   type ColumnVisibilityState,
   type Row,
   type SortingState,
 } from "@tanstack/react-table"
+import { useRouter } from "next/navigation"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 import { toast } from "sonner"
 import { z } from "zod"
 
 import { useIsMobile } from "@/hooks/use-mobile"
+import { EmptyState } from "@/components/dashboard/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -95,7 +96,27 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/components/ui/tabs"
-import { GripVerticalIcon, CircleCheckIcon, LoaderIcon, EllipsisVerticalIcon, Columns3Icon, ChevronDownIcon, PlusIcon, ChevronsLeftIcon, ChevronLeftIcon, ChevronRightIcon, ChevronsRightIcon, TrendingUpIcon } from "lucide-react"
+import { CreateLinkDialog } from "@/components/links/create-link-dialog"
+import { DeleteLinkDialog } from "@/components/links/delete-link-dialog"
+import { EditLinkDialog } from "@/components/links/edit-link-dialog"
+import { ApiClientError, updateLink, type Link } from "@/lib/api-client"
+import {
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  CircleCheckIcon,
+  Columns3Icon,
+  CopyIcon,
+  EllipsisVerticalIcon,
+  GripVerticalIcon,
+  LoaderIcon,
+  PencilIcon,
+  PowerIcon,
+  Trash2Icon,
+  TrendingUpIcon,
+} from "lucide-react"
 
 // New in v9: declare the features this table uses — anything you don't
 // register is tree-shaken out of the bundle.
@@ -117,13 +138,44 @@ const columnHelper = createColumnHelper<
 
 export const schema = z.object({
   id: z.number(),
-  header: z.string(),
-  type: z.string(),
+  title: z.string(),
+  slug: z.string(),
   status: z.string(),
-  target: z.string(),
-  limit: z.string(),
-  reviewer: z.string(),
+  destination: z.string(),
+  clicks: z.number(),
+  created_at: z.string(),
+  disabled: z.boolean(),
+  link: z.custom<Link>(),
 })
+
+type LinkRow = z.infer<typeof schema>
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+})
+
+// A link's title is optional. With none, the short link is the row name, so a
+// row never reads as blank.
+function toRow(link: Link): LinkRow {
+  return {
+    id: link.id,
+    title: link.title || `/${link.slug}`,
+    slug: link.slug,
+    status: link.disabled ? "Disabled" : "Active",
+    destination: link.destination,
+    clicks: link.click_count,
+    created_at: link.created_at,
+    disabled: link.disabled,
+    link,
+  }
+}
+
+function errorMessage(err: unknown, fallback: string) {
+  return err instanceof ApiClientError ? err.message : fallback
+}
 
 // Create a separate component for the drag handle
 function DragHandle({ id }: { id: number }) {
@@ -143,6 +195,122 @@ function DragHandle({ id }: { id: number }) {
     </Button>
   )
 }
+
+function DestinationCell({ item }: { item: LinkRow }) {
+  const router = useRouter()
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        const form = new FormData(event.currentTarget)
+        const next = String(form.get("destination") ?? "").trim()
+        if (!next || next === item.destination) return
+        toast.promise(updateLink(item.id, { destination: next }), {
+          loading: "Saving destination",
+          success: () => {
+            router.refresh()
+            return "Destination saved"
+          },
+          error: (err) => errorMessage(err, "Could not save the destination"),
+        })
+      }}
+    >
+      <Label htmlFor={`${item.id}-destination`} className="sr-only">
+        Destination
+      </Label>
+      <Input
+        className="h-8 w-48 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background lg:w-64 dark:bg-transparent dark:hover:bg-input/30 dark:focus-visible:bg-input/30"
+        name="destination"
+        defaultValue={item.destination}
+        key={item.destination}
+        id={`${item.id}-destination`}
+        aria-label={`Destination for /${item.slug}`}
+      />
+    </form>
+  )
+}
+
+function RowActions({ item }: { item: LinkRow }) {
+  const router = useRouter()
+  const link = item.link
+  const [editOpen, setEditOpen] = React.useState(false)
+  const [deleteOpen, setDeleteOpen] = React.useState(false)
+
+  async function copyShortLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/${link.slug}`)
+      toast.success("Short link copied")
+    } catch {
+      toast.error("Could not copy the short link")
+    }
+  }
+
+  function toggleDisabled() {
+    const next = !link.disabled
+    toast.promise(updateLink(link.id, { disabled: next }), {
+      loading: next ? "Disabling link" : "Enabling link",
+      success: () => {
+        router.refresh()
+        return next ? "Link disabled" : "Link enabled"
+      },
+      error: (err) => errorMessage(err, "Could not update the link"),
+    })
+  }
+
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              className="flex size-8 text-muted-foreground data-open:bg-muted"
+              size="icon"
+            />
+          }
+        >
+          <EllipsisVerticalIcon />
+          <span className="sr-only">Open menu</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onClick={() => setEditOpen(true)}>
+            <PencilIcon />
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={copyShortLink}>
+            <CopyIcon />
+            Copy short link
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={toggleDisabled}>
+            <PowerIcon />
+            {link.disabled ? "Enable" : "Disable"}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            variant="destructive"
+            onClick={() => setDeleteOpen(true)}
+          >
+            <Trash2Icon />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <EditLinkDialog
+        linkId={link.id}
+        open={editOpen}
+        onOpenChange={setEditOpen}
+      />
+      <DeleteLinkDialog
+        link={link}
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+      />
+    </>
+  )
+}
+
 const columns = columnHelper.columns([
   columnHelper.display({
     id: "drag",
@@ -176,156 +344,71 @@ const columns = columnHelper.columns([
     enableSorting: false,
     enableHiding: false,
   }),
-  columnHelper.accessor("header", {
-    header: "Header",
+  columnHelper.accessor("title", {
+    header: "Title",
     cell: ({ row }) => {
       return <TableCellViewer item={row.original} />
     },
     enableHiding: false,
   }),
-  columnHelper.accessor("type", {
-    header: "Section Type",
+  columnHelper.accessor("slug", {
+    header: "Slug",
     cell: ({ row }) => (
-      <div className="w-32">
-        <Badge variant="outline" className="px-1.5 text-muted-foreground">
-          {row.original.type}
-        </Badge>
-      </div>
+      <Badge variant="outline" className="px-1.5 font-mono text-muted-foreground">
+        /{row.original.slug}
+      </Badge>
     ),
   }),
   columnHelper.accessor("status", {
     header: "Status",
     cell: ({ row }) => (
       <Badge variant="outline" className="px-1.5 text-muted-foreground">
-        {row.original.status === "Done" ? (
+        {row.original.status === "Active" ? (
           <CircleCheckIcon className="fill-green-500 dark:fill-green-400" />
         ) : (
-          <LoaderIcon
-          />
+          <LoaderIcon />
         )}
         {row.original.status}
       </Badge>
     ),
   }),
-  columnHelper.accessor("target", {
-    header: () => <div className="w-full text-right">Target</div>,
+  columnHelper.accessor("destination", {
+    header: () => <div className="w-full text-right">Destination</div>,
+    cell: ({ row }) => <DestinationCell item={row.original} />,
+  }),
+  columnHelper.accessor("clicks", {
+    header: () => <div className="w-full text-right">Clicks</div>,
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          })
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-target`} className="sr-only">
-          Target
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:hover:bg-input/30 dark:focus-visible:bg-input/30"
-          defaultValue={row.original.target}
-          id={`${row.original.id}-target`}
-        />
-      </form>
+      <div className="w-16 text-right tabular-nums">
+        {row.original.clicks.toLocaleString("en-US")}
+      </div>
     ),
   }),
-  columnHelper.accessor("limit", {
-    header: () => <div className="w-full text-right">Limit</div>,
+  columnHelper.accessor("created_at", {
+    header: "Created",
     cell: ({ row }) => (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          toast.promise(new Promise((resolve) => setTimeout(resolve, 1000)), {
-            loading: `Saving ${row.original.header}`,
-            success: "Done",
-            error: "Error",
-          })
-        }}
-      >
-        <Label htmlFor={`${row.original.id}-limit`} className="sr-only">
-          Limit
-        </Label>
-        <Input
-          className="h-8 w-16 border-transparent bg-transparent text-right shadow-none hover:bg-input/30 focus-visible:border focus-visible:bg-background dark:bg-transparent dark:hover:bg-input/30 dark:focus-visible:bg-input/30"
-          defaultValue={row.original.limit}
-          id={`${row.original.id}-limit`}
-        />
-      </form>
+      <div className="whitespace-nowrap text-right text-muted-foreground tabular-nums">
+        {dateFormat.format(new Date(row.original.created_at))}
+      </div>
     ),
-  }),
-  columnHelper.accessor("reviewer", {
-    header: "Reviewer",
-    cell: ({ row }) => {
-      const isAssigned = row.original.reviewer !== "Assign reviewer"
-      if (isAssigned) {
-        return row.original.reviewer
-      }
-      return (
-        <>
-          <Label htmlFor={`${row.original.id}-reviewer`} className="sr-only">
-            Reviewer
-          </Label>
-          <Select
-            items={[
-              { label: "Eddie Lake", value: "Eddie Lake" },
-              { label: "Jamik Tashpulatov", value: "Jamik Tashpulatov" },
-            ]}
-          >
-            <SelectTrigger
-              className="w-38 **:data-[slot=select-value]:block **:data-[slot=select-value]:truncate"
-              size="sm"
-              id={`${row.original.id}-reviewer`}
-            >
-              <SelectValue placeholder="Assign reviewer" />
-            </SelectTrigger>
-            <SelectContent align="end">
-              <SelectGroup>
-                <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-                <SelectItem value="Jamik Tashpulatov">
-                  Jamik Tashpulatov
-                </SelectItem>
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </>
-      )
-    },
   }),
   columnHelper.display({
     id: "actions",
-    cell: () => (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              className="flex size-8 text-muted-foreground data-open:bg-muted"
-              size="icon"
-            />
-          }
-        >
-          <EllipsisVerticalIcon
-          />
-          <span className="sr-only">Open menu</span>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-32">
-          <DropdownMenuItem>Edit</DropdownMenuItem>
-          <DropdownMenuItem>Make a copy</DropdownMenuItem>
-          <DropdownMenuItem>Favorite</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ),
+    cell: ({ row }) => <RowActions item={row.original} />,
   }),
 ])
-function DraggableRow({
-  row,
-}: {
-  row: Row<typeof features, z.infer<typeof schema>>
-}) {
+
+// Every column the Columns menu may hide. Kept here because the menu lives in
+// the panel header and the table instance lives inside the tab.
+const hideableColumns = [
+  { id: "slug", label: "slug" },
+  { id: "status", label: "status" },
+  { id: "destination", label: "destination" },
+  { id: "clicks", label: "clicks" },
+  { id: "created_at", label: "created_at" },
+]
+
+function DraggableRow({ row }: { row: Row<typeof features, LinkRow> }) {
   const { transform, transition, setNodeRef, isDragging } = useSortable({
     id: row.original.id,
   })
@@ -348,18 +431,18 @@ function DraggableRow({
     </TableRow>
   )
 }
-export function DataTable({
-  data: initialData,
+
+function LinksPanel({
+  links,
+  columnVisibility,
+  onColumnVisibilityChange,
 }: {
-  data: z.infer<typeof schema>[]
+  links: Link[]
+  columnVisibility: ColumnVisibilityState
+  onColumnVisibilityChange: (next: ColumnVisibilityState) => void
 }) {
-  const [data, setData] = React.useState(() => initialData)
+  const [order, setOrder] = React.useState<number[] | null>(null)
   const [rowSelection, setRowSelection] = React.useState({})
-  const [columnVisibility, setColumnVisibility] =
-    React.useState<ColumnVisibilityState>({})
-  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
-    []
-  )
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [pagination, setPagination] = React.useState({
     pageIndex: 0,
@@ -371,42 +454,241 @@ export function DataTable({
     useSensor(TouchSensor, {}),
     useSensor(KeyboardSensor, {})
   )
+
+  // Drag order is a view preference held as ids, not a copy of the rows. A
+  // refresh then wins: links that disappeared drop out, new links append, and
+  // the saved fields are always the server's.
+  const data = React.useMemo(() => {
+    if (!order) return links
+    const byId = new Map(links.map((link) => [link.id, link]))
+    const moved: Link[] = []
+    for (const id of order) {
+      const link = byId.get(id)
+      if (link) {
+        moved.push(link)
+        byId.delete(id)
+      }
+    }
+    return moved.concat([...byId.values()])
+  }, [links, order])
+
+  const rows = React.useMemo(() => data.map(toRow), [data])
   const dataIds = React.useMemo<UniqueIdentifier[]>(
     () => data?.map(({ id }) => id) || [],
     [data]
   )
+
   const table = useTable({
     features,
-    data,
+    data: rows,
     columns,
     state: {
       sorting,
       columnVisibility,
       rowSelection,
-      columnFilters,
       pagination,
     },
     getRowId: (row) => row.id.toString(),
     enableRowSelection: true,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
-    onColumnVisibilityChange: setColumnVisibility,
+    onColumnVisibilityChange: (updater) => {
+      onColumnVisibilityChange(
+        typeof updater === "function" ? updater(columnVisibility) : updater
+      )
+    },
     onPaginationChange: setPagination,
   })
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event
     if (active && over && active.id !== over.id) {
-      setData((data) => {
-        const oldIndex = dataIds.indexOf(active.id)
-        const newIndex = dataIds.indexOf(over.id)
-        return arrayMove(data, oldIndex, newIndex)
-      })
+      const ids = dataIds.slice()
+      const oldIndex = ids.indexOf(active.id)
+      const newIndex = ids.indexOf(over.id)
+      setOrder(arrayMove(ids, oldIndex, newIndex) as number[])
     }
   }
+
+  return (
+    <div className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6">
+      <div className="overflow-hidden rounded-lg border">
+        <DndContext
+          collisionDetection={closestCenter}
+          modifiers={[restrictToVerticalAxis]}
+          onDragEnd={handleDragEnd}
+          sensors={sensors}
+          id={sortableId}
+        >
+          <Table>
+            <TableHeader className="sticky top-0 z-10 bg-muted">
+              {table.getHeaderGroups().map((headerGroup) => (
+                <TableRow key={headerGroup.id}>
+                  {headerGroup.headers.map((header) => {
+                    return (
+                      <TableHead key={header.id} colSpan={header.colSpan}>
+                        {header.isPlaceholder ? null : (
+                          <FlexRender header={header} />
+                        )}
+                      </TableHead>
+                    )
+                  })}
+                </TableRow>
+              ))}
+            </TableHeader>
+            <TableBody className="**:data-[slot=table-cell]:first:w-8">
+              {table.getRowModel().rows?.length ? (
+                <SortableContext
+                  items={dataIds}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {table.getRowModel().rows.map((row) => (
+                    <DraggableRow key={row.id} row={row} />
+                  ))}
+                </SortableContext>
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
+                    No results.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </DndContext>
+      </div>
+      <div className="flex items-center justify-between px-4">
+        <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
+          {table.getFilteredSelectedRowModel().rows.length} of{" "}
+          {table.getFilteredRowModel().rows.length} row(s) selected.
+        </div>
+        <div className="flex w-full items-center gap-8 lg:w-fit">
+          <div className="hidden items-center gap-2 lg:flex">
+            <Label htmlFor="rows-per-page" className="text-sm font-medium">
+              Rows per page
+            </Label>
+            <Select
+              value={`${table.state.pagination.pageSize}`}
+              onValueChange={(value) => {
+                table.setPageSize(Number(value))
+              }}
+              items={[10, 20, 30, 40, 50].map((pageSize) => ({
+                label: `${pageSize}`,
+                value: `${pageSize}`,
+              }))}
+            >
+              <SelectTrigger size="sm" className="w-20" id="rows-per-page">
+                <SelectValue placeholder={table.state.pagination.pageSize} />
+              </SelectTrigger>
+              <SelectContent side="top">
+                <SelectGroup>
+                  {[10, 20, 30, 40, 50].map((pageSize) => (
+                    <SelectItem key={pageSize} value={`${pageSize}`}>
+                      {pageSize}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex w-fit items-center justify-center text-sm font-medium">
+            Page {table.state.pagination.pageIndex + 1} of{" "}
+            {table.getPageCount()}
+          </div>
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <Button
+              variant="outline"
+              className="hidden h-8 w-8 p-0 lg:flex"
+              onClick={() => table.setPageIndex(0)}
+              disabled={!table.getCanPreviousPage()}
+            >
+              <span className="sr-only">Go to first page</span>
+              <ChevronsLeftIcon />
+            </Button>
+            <Button
+              variant="outline"
+              className="size-8"
+              size="icon"
+              onClick={() => table.previousPage()}
+              disabled={!table.getCanPreviousPage()}
+            >
+              <span className="sr-only">Go to previous page</span>
+              <ChevronLeftIcon />
+            </Button>
+            <Button
+              variant="outline"
+              className="size-8"
+              size="icon"
+              onClick={() => table.nextPage()}
+              disabled={!table.getCanNextPage()}
+            >
+              <span className="sr-only">Go to next page</span>
+              <ChevronRightIcon />
+            </Button>
+            <Button
+              variant="outline"
+              className="hidden size-8 lg:flex"
+              size="icon"
+              onClick={() => table.setPageIndex(table.getPageCount() - 1)}
+              disabled={!table.getCanNextPage()}
+            >
+              <span className="sr-only">Go to last page</span>
+              <ChevronsRightIcon />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const tabs = [
+  { value: "all", label: "All links" },
+  { value: "active", label: "Active" },
+  { value: "disabled", label: "Disabled" },
+  { value: "top", label: "Most clicks" },
+] as const
+
+type TabValue = (typeof tabs)[number]["value"]
+
+export function DataTable({
+  links,
+  canCreate,
+}: {
+  links: Link[]
+  canCreate: boolean
+}) {
+  const [tab, setTab] = React.useState<TabValue>("all")
+  const [columnVisibility, setColumnVisibility] =
+    React.useState<ColumnVisibilityState>({})
+
+  const active = React.useMemo(
+    () => links.filter((link) => !link.disabled),
+    [links]
+  )
+  const disabled = React.useMemo(
+    () => links.filter((link) => link.disabled),
+    [links]
+  )
+  const top = React.useMemo(
+    () => [...links].sort((a, b) => b.click_count - a.click_count),
+    [links]
+  )
+
+  const byTab: Record<TabValue, Link[]> = {
+    all: links,
+    active,
+    disabled,
+    top,
+  }
+
   return (
     <Tabs
-      defaultValue="outline"
+      value={tab}
+      onValueChange={(value) => setTab(value as TabValue)}
       className="w-full flex-col justify-start gap-6"
     >
       <div className="flex items-center justify-between px-4 lg:px-6">
@@ -414,13 +696,9 @@ export function DataTable({
           View
         </Label>
         <Select
-          defaultValue="outline"
-          items={[
-            { label: "Outline", value: "outline" },
-            { label: "Past Performance", value: "past-performance" },
-            { label: "Key Personnel", value: "key-personnel" },
-            { label: "Focus Documents", value: "focus-documents" },
-          ]}
+          value={tab}
+          onValueChange={(value) => setTab(value as TabValue)}
+          items={tabs.map(({ value, label }) => ({ label, value }))}
         >
           <SelectTrigger
             className="flex w-fit @4xl/main:hidden"
@@ -431,22 +709,29 @@ export function DataTable({
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value="outline">Outline</SelectItem>
-              <SelectItem value="past-performance">Past Performance</SelectItem>
-              <SelectItem value="key-personnel">Key Personnel</SelectItem>
-              <SelectItem value="focus-documents">Focus Documents</SelectItem>
+              {tabs.map(({ value, label }) => (
+                <SelectItem key={value} value={value}>
+                  {label}
+                </SelectItem>
+              ))}
             </SelectGroup>
           </SelectContent>
         </Select>
         <TabsList className="hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1 @4xl/main:flex">
-          <TabsTrigger value="outline">Outline</TabsTrigger>
-          <TabsTrigger value="past-performance">
-            Past Performance <Badge variant="secondary">3</Badge>
+          <TabsTrigger value="all">All links</TabsTrigger>
+          <TabsTrigger value="active">
+            Active{" "}
+            <Badge variant="secondary" className="tabular-nums">
+              {active.length}
+            </Badge>
           </TabsTrigger>
-          <TabsTrigger value="key-personnel">
-            Key Personnel <Badge variant="secondary">2</Badge>
+          <TabsTrigger value="disabled">
+            Disabled{" "}
+            <Badge variant="secondary" className="tabular-nums">
+              {disabled.length}
+            </Badge>
           </TabsTrigger>
-          <TabsTrigger value="focus-documents">Focus Documents</TabsTrigger>
+          <TabsTrigger value="top">Most clicks</TabsTrigger>
         </TabsList>
         <div className="flex items-center gap-2">
           <DropdownMenu>
@@ -457,239 +742,146 @@ export function DataTable({
               Columns
               <ChevronDownIcon data-icon="inline-end" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-32">
-              {table
-                .getAllColumns()
-                .filter(
-                  (column) =>
-                    typeof column.accessorFn !== "undefined" &&
-                    column.getCanHide()
-                )
-                .map((column) => {
-                  return (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) =>
-                        column.toggleVisibility(!!value)
-                      }
-                    >
-                      {column.id}
-                    </DropdownMenuCheckboxItem>
-                  )
-                })}
+            <DropdownMenuContent align="end" className="w-40">
+              {hideableColumns.map((column) => (
+                <DropdownMenuCheckboxItem
+                  key={column.id}
+                  className="capitalize"
+                  checked={columnVisibility[column.id] !== false}
+                  onCheckedChange={(value) =>
+                    setColumnVisibility((current) => ({
+                      ...current,
+                      [column.id]: !!value,
+                    }))
+                  }
+                >
+                  {column.label}
+                </DropdownMenuCheckboxItem>
+              ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="outline" size="sm">
-            <PlusIcon
-            />
-            <span className="hidden lg:inline">Add Section</span>
-          </Button>
+          <CreateLinkDialog disabled={!canCreate} label="New link" />
         </div>
       </div>
-      <TabsContent
-        value="outline"
-        className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6"
-      >
-        <div className="overflow-hidden rounded-lg border">
-          <DndContext
-            collisionDetection={closestCenter}
-            modifiers={[restrictToVerticalAxis]}
-            onDragEnd={handleDragEnd}
-            sensors={sensors}
-            id={sortableId}
-          >
-            <Table>
-              <TableHeader className="sticky top-0 z-10 bg-muted">
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => {
-                      return (
-                        <TableHead key={header.id} colSpan={header.colSpan}>
-                          {header.isPlaceholder ? null : (
-                            <FlexRender header={header} />
-                          )}
-                        </TableHead>
-                      )
-                    })}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody className="**:data-[slot=table-cell]:first:w-8">
-                {table.getRowModel().rows?.length ? (
-                  <SortableContext
-                    items={dataIds}
-                    strategy={verticalListSortingStrategy}
-                  >
-                    {table.getRowModel().rows.map((row) => (
-                      <DraggableRow key={row.id} row={row} />
-                    ))}
-                  </SortableContext>
-                ) : (
-                  <TableRow>
-                    <TableCell
-                      colSpan={columns.length}
-                      className="h-24 text-center"
-                    >
-                      No results.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </DndContext>
-        </div>
-        <div className="flex items-center justify-between px-4">
-          <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
-            {table.getFilteredSelectedRowModel().rows.length} of{" "}
-            {table.getFilteredRowModel().rows.length} row(s) selected.
-          </div>
-          <div className="flex w-full items-center gap-8 lg:w-fit">
-            <div className="hidden items-center gap-2 lg:flex">
-              <Label htmlFor="rows-per-page" className="text-sm font-medium">
-                Rows per page
-              </Label>
-              <Select
-                value={`${table.state.pagination.pageSize}`}
-                onValueChange={(value) => {
-                  table.setPageSize(Number(value))
-                }}
-                items={[10, 20, 30, 40, 50].map((pageSize) => ({
-                  label: `${pageSize}`,
-                  value: `${pageSize}`,
-                }))}
-              >
-                <SelectTrigger size="sm" className="w-20" id="rows-per-page">
-                  <SelectValue placeholder={table.state.pagination.pageSize} />
-                </SelectTrigger>
-                <SelectContent side="top">
-                  <SelectGroup>
-                    {[10, 20, 30, 40, 50].map((pageSize) => (
-                      <SelectItem key={pageSize} value={`${pageSize}`}>
-                        {pageSize}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex w-fit items-center justify-center text-sm font-medium">
-              Page {table.state.pagination.pageIndex + 1} of{" "}
-              {table.getPageCount()}
-            </div>
-            <div className="ml-auto flex items-center gap-2 lg:ml-0">
-              <Button
-                variant="outline"
-                className="hidden h-8 w-8 p-0 lg:flex"
-                onClick={() => table.setPageIndex(0)}
-                disabled={!table.getCanPreviousPage()}
-              >
-                <span className="sr-only">Go to first page</span>
-                <ChevronsLeftIcon
-                />
-              </Button>
-              <Button
-                variant="outline"
-                className="size-8"
-                size="icon"
-                onClick={() => table.previousPage()}
-                disabled={!table.getCanPreviousPage()}
-              >
-                <span className="sr-only">Go to previous page</span>
-                <ChevronLeftIcon
-                />
-              </Button>
-              <Button
-                variant="outline"
-                className="size-8"
-                size="icon"
-                onClick={() => table.nextPage()}
-                disabled={!table.getCanNextPage()}
-              >
-                <span className="sr-only">Go to next page</span>
-                <ChevronRightIcon
-                />
-              </Button>
-              <Button
-                variant="outline"
-                className="hidden size-8 lg:flex"
-                size="icon"
-                onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                disabled={!table.getCanNextPage()}
-              >
-                <span className="sr-only">Go to last page</span>
-                <ChevronsRightIcon
-                />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </TabsContent>
-      <TabsContent
-        value="past-performance"
-        className="flex flex-col px-4 lg:px-6"
-      >
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
-      </TabsContent>
-      <TabsContent value="key-personnel" className="flex flex-col px-4 lg:px-6">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
-      </TabsContent>
-      <TabsContent
-        value="focus-documents"
-        className="flex flex-col px-4 lg:px-6"
-      >
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
-      </TabsContent>
+      {tabs.map(({ value }) => (
+        <TabsContent
+          key={value}
+          value={value}
+          className="flex flex-col overflow-auto"
+        >
+          <LinksPanel
+            links={byTab[value]}
+            columnVisibility={columnVisibility}
+            onColumnVisibilityChange={setColumnVisibility}
+          />
+        </TabsContent>
+      ))}
     </Tabs>
   )
 }
-const chartData = [
-  {
-    month: "January",
-    desktop: 186,
-    mobile: 80,
-  },
-  {
-    month: "February",
-    desktop: 305,
-    mobile: 200,
-  },
-  {
-    month: "March",
-    desktop: 237,
-    mobile: 120,
-  },
-  {
-    month: "April",
-    desktop: 73,
-    mobile: 190,
-  },
-  {
-    month: "May",
-    desktop: 209,
-    mobile: 130,
-  },
-  {
-    month: "June",
-    desktop: 214,
-    mobile: 140,
-  },
-]
+
 const chartConfig = {
-  desktop: {
-    label: "Desktop",
-    color: "var(--primary)",
-  },
-  mobile: {
-    label: "Mobile",
+  clicks: {
+    label: "Clicks",
     color: "var(--primary)",
   },
 } satisfies ChartConfig
-function TableCellViewer({ item }: { item: z.infer<typeof schema> }) {
+
+type DayPoint = { day: string; clicks: number }
+type StatsState =
+  | { key: string; days: DayPoint[] }
+  | { key: string; error: string }
+
+function dayLabel(value: string) {
+  return new Date(value).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  })
+}
+
+// The stats endpoint only returns days that saw a click. A one-point chart
+// draws a single dot, which reads as broken, so the drawer fills the window
+// with zero days and lets the area rise from the baseline.
+function fillDays(points: DayPoint[], count: number): DayPoint[] {
+  const byDay = new Map(points.map((point) => [point.day, point.clicks]))
+  const now = new Date()
+  const end = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+  const out: DayPoint[] = []
+  for (let offset = count - 1; offset >= 0; offset--) {
+    const day = new Date(end - offset * 86_400_000).toISOString().slice(0, 10)
+    out.push({ day, clicks: byDay.get(day) ?? 0 })
+  }
+  return out
+}
+
+function TableCellViewer({ item }: { item: LinkRow }) {
   const isMobile = useIsMobile()
+  const router = useRouter()
+  const [open, setOpen] = React.useState(false)
+  const [stats, setStats] = React.useState<StatsState | null>(null)
+  const [pending, setPending] = React.useState(false)
+  const requestKey = open ? String(item.id) : null
+  const current = stats?.key === requestKey ? stats : null
+  const days = current && "days" in current ? current.days : null
+  const statsError = current && "error" in current ? current.error : ""
+
+  // Stats load when the drawer opens, not during the table render: a page of
+  // ten links would otherwise fire ten extra requests nobody asked for. The
+  // result is keyed by link so a reopened drawer never shows stale numbers.
+  React.useEffect(() => {
+    if (!open) return
+    const key = String(item.id)
+    let cancelled = false
+
+    fetch(`/api/links/${item.id}/stats?range=30d`, {
+      headers: { accept: "application/json" },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("stats")
+        return (await res.json()) as { clicks_by_day: DayPoint[] }
+      })
+      .then((body) => {
+        if (cancelled) return
+        setStats({ key, days: body.clicks_by_day })
+      })
+      .catch(() => {
+        if (cancelled) return
+        setStats({ key, error: "Could not load the click history." })
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [open, item.id])
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setPending(true)
+    try {
+      await updateLink(item.id, {
+        title: String(form.get("title") ?? ""),
+        destination: String(form.get("destination") ?? ""),
+        disabled: form.get("status") === "Disabled",
+      })
+      toast.success("Link saved")
+      setOpen(false)
+      router.refresh()
+    } catch (err) {
+      toast.error(errorMessage(err, "Could not save the link"))
+    } finally {
+      setPending(false)
+    }
+  }
+
+  const hasClicks = days !== null && days.some((point) => point.clicks > 0)
+
   return (
-    <Drawer swipeDirection={isMobile ? "down" : "right"}>
+    <Drawer
+      swipeDirection={isMobile ? "down" : "right"}
+      open={open}
+      onOpenChange={setOpen}
+    >
       <DrawerTrigger
         render={
           <Button
@@ -698,130 +890,106 @@ function TableCellViewer({ item }: { item: z.infer<typeof schema> }) {
           />
         }
       >
-        {item.header}
+        {item.title}
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader className="gap-1">
-          <DrawerTitle>{item.header}</DrawerTitle>
-          <DrawerDescription>
-            Showing total visitors for the last 6 months
-          </DrawerDescription>
+          <DrawerTitle>{item.title}</DrawerTitle>
+          <DrawerDescription>{item.destination}</DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col gap-4 overflow-y-auto px-4 text-sm">
           {!isMobile && (
             <>
-              <ChartContainer config={chartConfig}>
-                <AreaChart
-                  accessibilityLayer
-                  data={chartData}
-                  margin={{
-                    left: 0,
-                    right: 10,
-                  }}
-                >
-                  <CartesianGrid vertical={false} />
-                  <XAxis
-                    dataKey="month"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    tickFormatter={(value) => value.slice(0, 3)}
-                    hide
-                  />
-                  <ChartTooltip
-                    cursor={false}
-                    content={<ChartTooltipContent indicator="dot" />}
-                  />
-                  <Area
-                    dataKey="mobile"
-                    type="natural"
-                    fill="var(--color-mobile)"
-                    fillOpacity={0.6}
-                    stroke="var(--color-mobile)"
-                    stackId="a"
-                  />
-                  <Area
-                    dataKey="desktop"
-                    type="natural"
-                    fill="var(--color-desktop)"
-                    fillOpacity={0.4}
-                    stroke="var(--color-desktop)"
-                    stackId="a"
-                  />
-                </AreaChart>
-              </ChartContainer>
+              {statsError ? (
+                <EmptyState title="Click history unavailable">
+                  {statsError}
+                </EmptyState>
+              ) : days === null ? (
+                <div className="flex min-h-48 items-center justify-center text-muted-foreground">
+                  Loading clicks…
+                </div>
+              ) : hasClicks ? (
+                <ChartContainer config={chartConfig}>
+                  <AreaChart
+                    accessibilityLayer
+                    data={fillDays(days, 30)}
+                    margin={{
+                      left: 0,
+                      right: 10,
+                    }}
+                  >
+                    <CartesianGrid vertical={false} />
+                    <XAxis
+                      dataKey="day"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      tickFormatter={dayLabel}
+                      hide
+                    />
+                    <ChartTooltip
+                      cursor={false}
+                      content={
+                        <ChartTooltipContent
+                          indicator="dot"
+                          labelFormatter={(value) => dayLabel(value as string)}
+                        />
+                      }
+                    />
+                    <Area
+                      dataKey="clicks"
+                      type="natural"
+                      fill="var(--color-clicks)"
+                      fillOpacity={0.6}
+                      stroke="var(--color-clicks)"
+                      stackId="a"
+                    />
+                  </AreaChart>
+                </ChartContainer>
+              ) : (
+                <EmptyState title="No clicks in the last 30 days">
+                  Share the short link and the clicks show up here.
+                </EmptyState>
+              )}
               <Separator />
               <div className="grid gap-2">
-                <div className="flex gap-2 leading-none font-medium">
-                  Trending up by 5.2% this month{" "}
+                <div className="flex gap-2 leading-none font-medium tabular-nums">
+                  {item.clicks.toLocaleString("en-US")} clicks all time{" "}
                   <TrendingUpIcon className="size-4" />
                 </div>
                 <div className="text-muted-foreground">
-                  Showing total visitors for the last 6 months. This is just
-                  some random text to test the layout. It spans multiple lines
-                  and should wrap around.
+                  Bots are excluded. The chart covers the last 30 days.
                 </div>
               </div>
               <Separator />
             </>
           )}
-          <form className="flex flex-col gap-4">
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={onSubmit}
+            id={`edit-link-${item.id}`}
+          >
             <div className="flex flex-col gap-3">
-              <Label htmlFor="header">Header</Label>
-              <Input id="header" defaultValue={item.header} />
+              <Label htmlFor="title">Title</Label>
+              <Input id="title" name="title" defaultValue={item.title} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-3">
-                <Label htmlFor="type">Type</Label>
-                <Select
-                  defaultValue={item.type}
-                  items={[
-                    { label: "Table of Contents", value: "Table of Contents" },
-                    { label: "Executive Summary", value: "Executive Summary" },
-                    {
-                      label: "Technical Approach",
-                      value: "Technical Approach",
-                    },
-                    { label: "Design", value: "Design" },
-                    { label: "Capabilities", value: "Capabilities" },
-                    { label: "Focus Documents", value: "Focus Documents" },
-                    { label: "Narrative", value: "Narrative" },
-                    { label: "Cover Page", value: "Cover Page" },
-                  ]}
-                >
-                  <SelectTrigger id="type" className="w-full">
-                    <SelectValue placeholder="Select a type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="Table of Contents">
-                        Table of Contents
-                      </SelectItem>
-                      <SelectItem value="Executive Summary">
-                        Executive Summary
-                      </SelectItem>
-                      <SelectItem value="Technical Approach">
-                        Technical Approach
-                      </SelectItem>
-                      <SelectItem value="Design">Design</SelectItem>
-                      <SelectItem value="Capabilities">Capabilities</SelectItem>
-                      <SelectItem value="Focus Documents">
-                        Focus Documents
-                      </SelectItem>
-                      <SelectItem value="Narrative">Narrative</SelectItem>
-                      <SelectItem value="Cover Page">Cover Page</SelectItem>
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="destination">Destination</Label>
+                <Input
+                  id="destination"
+                  name="destination"
+                  defaultValue={item.destination}
+                />
               </div>
               <div className="flex flex-col gap-3">
                 <Label htmlFor="status">Status</Label>
                 <Select
                   defaultValue={item.status}
+                  name="status"
                   items={[
-                    { label: "Done", value: "Done" },
-                    { label: "In Progress", value: "In Progress" },
-                    { label: "Not Started", value: "Not Started" },
+                    { label: "Active", value: "Active" },
+                    { label: "Disabled", value: "Disabled" },
                   ]}
                 >
                   <SelectTrigger id="status" className="w-full">
@@ -829,9 +997,8 @@ function TableCellViewer({ item }: { item: z.infer<typeof schema> }) {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
-                      <SelectItem value="Done">Done</SelectItem>
-                      <SelectItem value="In Progress">In Progress</SelectItem>
-                      <SelectItem value="Not Started">Not Started</SelectItem>
+                      <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="Disabled">Disabled</SelectItem>
                     </SelectGroup>
                   </SelectContent>
                 </Select>
@@ -839,42 +1006,25 @@ function TableCellViewer({ item }: { item: z.infer<typeof schema> }) {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-3">
-                <Label htmlFor="target">Target</Label>
-                <Input id="target" defaultValue={item.target} />
+                <Label htmlFor="slug">Slug</Label>
+                <Input id="slug" defaultValue={`/${item.slug}`} readOnly />
               </div>
               <div className="flex flex-col gap-3">
-                <Label htmlFor="limit">Limit</Label>
-                <Input id="limit" defaultValue={item.limit} />
+                <Label htmlFor="clicks">Clicks</Label>
+                <Input
+                  id="clicks"
+                  defaultValue={item.clicks.toLocaleString("en-US")}
+                  readOnly
+                  className="tabular-nums"
+                />
               </div>
-            </div>
-            <div className="flex flex-col gap-3">
-              <Label htmlFor="reviewer">Reviewer</Label>
-              <Select
-                defaultValue={item.reviewer}
-                items={[
-                  { label: "Eddie Lake", value: "Eddie Lake" },
-                  { label: "Jamik Tashpulatov", value: "Jamik Tashpulatov" },
-                  { label: "Emily Whalen", value: "Emily Whalen" },
-                ]}
-              >
-                <SelectTrigger id="reviewer" className="w-full">
-                  <SelectValue placeholder="Select a reviewer" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value="Eddie Lake">Eddie Lake</SelectItem>
-                    <SelectItem value="Jamik Tashpulatov">
-                      Jamik Tashpulatov
-                    </SelectItem>
-                    <SelectItem value="Emily Whalen">Emily Whalen</SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
             </div>
           </form>
         </div>
         <DrawerFooter>
-          <Button>Submit</Button>
+          <Button type="submit" form={`edit-link-${item.id}`} disabled={pending}>
+            {pending ? "Saving…" : "Submit"}
+          </Button>
           <DrawerClose render={<Button variant="outline" />}>Done</DrawerClose>
         </DrawerFooter>
       </DrawerContent>

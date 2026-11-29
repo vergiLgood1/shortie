@@ -18,9 +18,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         } as React.CSSProperties
       }
     >
-      <AppSidebar variant="inset" user={user} />
+      <AppSidebar variant="inset" />
       <SidebarInset>
-        <SiteHeader user={user} />
+        <SiteHeader />
         {user.email_verified ? null : <UnverifiedBanner email={user.email} />}
         <div className="flex flex-1 flex-col">
           <div className="@container/main flex flex-1 flex-col gap-2">

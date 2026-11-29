@@ -28,9 +28,11 @@ type FieldErrors = {
 export function CreateLinkDialog({
   disabled,
   label = "New link",
+  initialDestination,
 }: {
   disabled: boolean
   label?: string
+  initialDestination?: string
 }) {
   const router = useRouter()
   const formRef = useRef<HTMLFormElement>(null)
@@ -119,6 +121,7 @@ export function CreateLinkDialog({
               required
               maxLength={2048}
               placeholder="https://"
+              defaultValue={initialDestination}
               aria-invalid={errors.destination ? true : undefined}
             />
             {errors.destination ? (

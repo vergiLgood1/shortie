@@ -19,6 +19,16 @@ type DayCount struct {
 	Clicks int64  `json:"clicks"`
 }
 
+// DeviceDayCount is one UTC day bucket split by device class. Clicks is the
+// total for the day; Mobile and Desktop are the two series the dashboard area
+// chart draws. Tablet and unknown clicks are counted in Clicks only.
+type DeviceDayCount struct {
+	Day     string `json:"day"`
+	Clicks  int64  `json:"clicks"`
+	Mobile  int64  `json:"mobile"`
+	Desktop int64  `json:"desktop"`
+}
+
 // NamedCount is one ranked dimension value such as a referrer or country.
 type NamedCount struct {
 	Name   string `json:"name"`

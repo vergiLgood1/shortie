@@ -39,6 +39,7 @@ type Querier interface {
 	MarkEmailTokenUsed(ctx context.Context, arg MarkEmailTokenUsedParams) (int64, error)
 	MarkEmailVerified(ctx context.Context, arg MarkEmailVerifiedParams) error
 	OverviewClicksPerDay(ctx context.Context, arg OverviewClicksPerDayParams) ([]OverviewClicksPerDayRow, error)
+	OverviewClicksPerDayDevice(ctx context.Context, arg OverviewClicksPerDayDeviceParams) ([]OverviewClicksPerDayDeviceRow, error)
 	OverviewDeviceSplit(ctx context.Context, arg OverviewDeviceSplitParams) ([]OverviewDeviceSplitRow, error)
 	OverviewRange(ctx context.Context, arg OverviewRangeParams) (OverviewRangeRow, error)
 	OverviewTopLinks(ctx context.Context, arg OverviewTopLinksParams) ([]OverviewTopLinksRow, error)

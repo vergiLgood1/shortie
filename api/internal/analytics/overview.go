@@ -28,7 +28,7 @@ type Overview struct {
 	Clicks         int64        `json:"clicks"`
 	ClicksPrevious int64        `json:"clicks_previous"`
 	Bots           int64        `json:"bots"`
-	ClicksByDay    []DayCount   `json:"clicks_by_day"`
+	ClicksByDay    []DeviceDayCount `json:"clicks_by_day"`
 	DeviceSplit    []NamedCount `json:"device_split"`
 	TopLinks       []TopLink    `json:"top_links"`
 }
@@ -68,6 +68,10 @@ func (s *OverviewService) Overview(ctx context.Context, userID int64, from, to t
 	if err != nil {
 		return Overview{}, fmt.Errorf("analytics: overview per day: %w", err)
 	}
+	devicePerDay, err := s.q.OverviewClicksPerDayDevice(ctx, sqlcgen.OverviewClicksPerDayDeviceParams{OwnerID: userID, FromAt: from, ToAt: to})
+	if err != nil {
+		return Overview{}, fmt.Errorf("analytics: overview per day device: %w", err)
+	}
 	devices, err := s.q.OverviewDeviceSplit(ctx, sqlcgen.OverviewDeviceSplitParams{OwnerID: userID, FromAt: from, ToAt: to})
 	if err != nil {
 		return Overview{}, fmt.Errorf("analytics: overview devices: %w", err)
@@ -86,7 +90,7 @@ func (s *OverviewService) Overview(ctx context.Context, userID int64, from, to t
 		Clicks:         current.Clicks,
 		ClicksPrevious: previous.Clicks,
 		Bots:           current.Bots,
-		ClicksByDay:    fillDays(from, to, perDay),
+		ClicksByDay:    fillDays(from, to, perDay, devicePerDay),
 		DeviceSplit:    make([]NamedCount, 0, len(devices)),
 		TopLinks:       make([]TopLink, 0, len(top)),
 	}
@@ -106,19 +110,37 @@ func (s *OverviewService) Overview(ctx context.Context, userID int64, from, to t
 
 // fillDays emits one bucket per UTC day in [from, to), zero where the query
 // returned nothing. A continuous axis is what makes the area chart readable;
-// gaps would render as missing points.
-func fillDays(from, to time.Time, rows []sqlcgen.OverviewClicksPerDayRow) []DayCount {
+// gaps would render as missing points. The total query and the per-device query
+// are aggregated separately so a device-less total still renders.
+func fillDays(
+	from, to time.Time,
+	rows []sqlcgen.OverviewClicksPerDayRow,
+	deviceRows []sqlcgen.OverviewClicksPerDayDeviceRow,
+) []DeviceDayCount {
 	counts := make(map[string]int64, len(rows))
 	for _, row := range rows {
 		counts[row.Day] = row.Clicks
 	}
+	devices := make(map[string]map[string]int64, len(deviceRows))
+	for _, row := range deviceRows {
+		if devices[row.Day] == nil {
+			devices[row.Day] = make(map[string]int64, 4)
+		}
+		devices[row.Day][row.Device] = row.Clicks
+	}
 
-	out := make([]DayCount, 0, 32)
+	out := make([]DeviceDayCount, 0, 32)
 	day := from.UTC().Truncate(24 * time.Hour)
 	end := to.UTC()
 	for day.Before(end) {
 		key := day.Format("2006-01-02")
-		out = append(out, DayCount{Day: key, Clicks: counts[key]})
+		byDevice := devices[key]
+		out = append(out, DeviceDayCount{
+			Day:     key,
+			Clicks:  counts[key],
+			Mobile:  byDevice["mobile"],
+			Desktop: byDevice["desktop"],
+		})
 		day = day.AddDate(0, 0, 1)
 	}
 	return out

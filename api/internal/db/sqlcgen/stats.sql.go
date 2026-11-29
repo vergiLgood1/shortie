@@ -124,6 +124,51 @@ func (q *Queries) OverviewClicksPerDay(ctx context.Context, arg OverviewClicksPe
 	return items, nil
 }
 
+const overviewClicksPerDayDevice = `-- name: OverviewClicksPerDayDevice :many
+SELECT to_char(date_trunc('day', c.clicked_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')::text AS day,
+       coalesce(c.device_class, 'unknown')::text AS device,
+       count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = $1
+  AND c.is_bot = false
+  AND c.clicked_at >= $2
+  AND c.clicked_at < $3
+GROUP BY 1, 2
+ORDER BY 1, 2
+`
+
+type OverviewClicksPerDayDeviceParams struct {
+	OwnerID int64
+	FromAt  time.Time
+	ToAt    time.Time
+}
+
+type OverviewClicksPerDayDeviceRow struct {
+	Day    string
+	Device string
+	Clicks int64
+}
+
+func (q *Queries) OverviewClicksPerDayDevice(ctx context.Context, arg OverviewClicksPerDayDeviceParams) ([]OverviewClicksPerDayDeviceRow, error) {
+	rows, err := q.db.Query(ctx, overviewClicksPerDayDevice, arg.OwnerID, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OverviewClicksPerDayDeviceRow
+	for rows.Next() {
+		var i OverviewClicksPerDayDeviceRow
+		if err := rows.Scan(&i.Day, &i.Device, &i.Clicks); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const overviewDeviceSplit = `-- name: OverviewDeviceSplit :many
 SELECT coalesce(c.device_class, 'unknown')::text AS name,
        count(*)::bigint AS clicks

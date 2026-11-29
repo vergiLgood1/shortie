@@ -90,6 +90,26 @@ func TestOverviewCountsOnlyOwnLinks(t *testing.T) {
 	if len(got.DeviceSplit) == 2 && got.DeviceSplit[0].Name != "mobile" {
 		t.Errorf("DeviceSplit[0] = %+v, want mobile first", got.DeviceSplit[0])
 	}
+
+	var day *analytics.DeviceDayCount
+	for i := range got.ClicksByDay {
+		if got.ClicksByDay[i].Day == "2026-11-20" {
+			day = &got.ClicksByDay[i]
+			break
+		}
+	}
+	if day == nil {
+		t.Fatalf("ClicksByDay = %+v, want a 2026-11-20 bucket", got.ClicksByDay)
+	}
+	if day.Clicks != 3 {
+		t.Errorf("day.Clicks = %d, want 3", day.Clicks)
+	}
+	if day.Mobile != 2 {
+		t.Errorf("day.Mobile = %d, want 2", day.Mobile)
+	}
+	if day.Desktop != 1 {
+		t.Errorf("day.Desktop = %d, want 1", day.Desktop)
+	}
 }
 
 func TestOverviewRangeBoundaries(t *testing.T) {

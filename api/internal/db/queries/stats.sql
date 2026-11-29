@@ -80,6 +80,18 @@ WHERE l.user_id = sqlc.arg(owner_id)
 GROUP BY 1
 ORDER BY 1;
 
+-- name: OverviewClicksPerDayDevice :many
+SELECT to_char(date_trunc('day', c.clicked_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD')::text AS day,
+       coalesce(c.device_class, 'unknown')::text AS device,
+       count(*)::bigint AS clicks
+FROM clicks c JOIN links l ON l.id = c.link_id
+WHERE l.user_id = sqlc.arg(owner_id)
+  AND c.is_bot = false
+  AND c.clicked_at >= sqlc.arg(from_at)
+  AND c.clicked_at < sqlc.arg(to_at)
+GROUP BY 1, 2
+ORDER BY 1, 2;
+
 -- name: OverviewDeviceSplit :many
 SELECT coalesce(c.device_class, 'unknown')::text AS name,
        count(*)::bigint AS clicks

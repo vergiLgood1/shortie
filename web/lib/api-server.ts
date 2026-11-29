@@ -98,3 +98,38 @@ export async function getBlockedDomains(cookie: string | null): Promise<BlockedD
   if (!res.ok) throw new Error("could not load the blocklist")
   return ((await res.json()) as { domains: BlockedDomain[] }).domains
 }
+
+export type HealthReason = "reported" | "duplicate" | "no_clicks"
+
+export type HealthItem = {
+  id: number
+  slug: string
+  title: string
+  destination: string
+  clicks: number
+  last_clicked_at: string | null
+  reasons: HealthReason[]
+  duplicate_slugs: string[]
+}
+
+export type LinkHealth = {
+  range: OverviewRange
+  from: string
+  to: string
+  links_total: number
+  links_active: number
+  links_disabled: number
+  human_clicks: number
+  bot_clicks: number
+  items: HealthItem[]
+  items_truncated: boolean
+}
+
+export async function getLinkHealth(
+  range: OverviewRange,
+  cookie: string | null,
+): Promise<LinkHealth> {
+  const res = await goFetch(`/api/link-health?range=${range}`, { cookie })
+  if (!res.ok) throw new Error("could not load the link health report")
+  return (await res.json()) as LinkHealth
+}

@@ -143,3 +143,19 @@ func TestQRScaleChangesTheSize(t *testing.T) {
 		t.Fatalf("scale 8 body (%d bytes) is not larger than scale 2 (%d bytes)", len(large), len(small))
 	}
 }
+
+// A quiet zone means the four outermost modules on every side are light, so no
+// dark run may start at the origin. An inverted render (light modules painted
+// black) would fill the corner and still look like a plausible SVG.
+func TestQRSVGHonoursTheQuietZone(t *testing.T) {
+	f := newQRFix(t, "qr-quiet")
+
+	body := f.get(t, f.owner, "").Body.String()
+
+	if strings.Contains(body, "M0 0h") {
+		t.Fatal("the dark path starts at the origin, so the code is inverted")
+	}
+	if !strings.Contains(body, "M24 24h") {
+		t.Fatalf("expected the first dark module at the end of the quiet zone: %.400q", body)
+	}
+}

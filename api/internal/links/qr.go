@@ -33,8 +33,7 @@ func parseQRScale(raw string) int {
 }
 
 // writeQRSVG renders the code as one SVG path of horizontal runs. The library's
-// bitmap already carries a four-module quiet zone, and true means a light
-// module, so dark runs are the false ones.
+// bitmap already carries a four-module quiet zone, and true means a dark module.
 func writeQRSVG(w io.Writer, content string, scale int) error {
 	code, err := qrcode.New(content, qrcode.Medium)
 	if err != nil {
@@ -54,12 +53,12 @@ func writeQRSVG(w io.Writer, content string, scale int) error {
 
 	for y, row := range bitmap {
 		for x := 0; x < modules; {
-			if row[x] {
+			if !row[x] {
 				x++
 				continue
 			}
 			start := x
-			for x < modules && !row[x] {
+			for x < modules && row[x] {
 				x++
 			}
 			width := (x - start) * scale

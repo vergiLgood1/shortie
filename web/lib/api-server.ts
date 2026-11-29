@@ -47,7 +47,7 @@ export type Overview = {
   clicks: number
   clicks_previous: number
   bots: number
-  clicks_by_day: { day: string; clicks: number }[]
+  clicks_by_day: { day: string; clicks: number; mobile: number; desktop: number }[]
   device_split: { name: string; clicks: number }[]
   top_links: { id: number; slug: string; title: string; clicks: number }[]
   recent_links: Link[]

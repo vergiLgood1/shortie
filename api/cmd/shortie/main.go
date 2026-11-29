@@ -85,6 +85,7 @@ func main() {
 		Links:       links.NewService(q, cache, blocklist),
 		Stats:       analytics.NewStatsService(q),
 		Overview:    analytics.NewOverviewService(q),
+		LinkHealth:  analytics.NewLinkHealthService(q),
 		Recorder:    recorder,
 		EmailFlows:  auth.NewEmailFlows(q, sender, cfg.BaseURL, time.Now),
 		Abuse:       abuse.NewService(q),

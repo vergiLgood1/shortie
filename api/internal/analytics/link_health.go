@@ -3,10 +3,12 @@ package analytics
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"sort"
 	"time"
 
 	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
 )
 
 // Reasons a link lands in the attention table. The order is fixed and is also
@@ -188,4 +190,43 @@ func parseLastClick(raw string) (*time.Time, error) {
 	}
 	utc := parsed.UTC()
 	return &utc, nil
+}
+
+// NewLinkHealthHandler serves GET /api/link-health, the single request behind
+// the Link health page. The clock is injected so tests can pin the window.
+func NewLinkHealthHandler(svc *LinkHealthService, now func() time.Time) http.Handler {
+	h := &linkHealthHandler{svc: svc, now: now}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/link-health", h.get)
+	return mux
+}
+
+type linkHealthHandler struct {
+	svc *LinkHealthService
+	now func() time.Time
+}
+
+func (h *linkHealthHandler) get(w http.ResponseWriter, r *http.Request) {
+	user, ok := httpx.UserFrom(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "sign in required")
+		return
+	}
+
+	label, window, err := parseOverviewRange(r.URL.Query().Get("range"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_range", "range must be 7d, 30d or 90d")
+		return
+	}
+
+	to := h.now().UTC()
+	from := to.Add(-window)
+
+	health, err := h.svc.Health(r.Context(), user.ID, from, to)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "could not load the link health report")
+		return
+	}
+	health.Range = label
+	writeJSON(w, http.StatusOK, health)
 }

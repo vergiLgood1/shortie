@@ -2,14 +2,19 @@ package analytics_test
 
 import (
 	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/vergiLgood1/shortie/api/internal/analytics"
+	"github.com/vergiLgood1/shortie/api/internal/auth"
 	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
 	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/httpx"
 )
 
 // healthWindow is fixed so every assertion is deterministic. The tests never
@@ -267,5 +272,73 @@ func TestLinkHealthLastClickIsAllTime(t *testing.T) {
 	}
 	if !got.Items[0].LastClickedAt.Equal(old) {
 		t.Fatalf("last_clicked_at = %v, want %v", got.Items[0].LastClickedAt, old)
+	}
+}
+
+func TestLinkHealthHandlerStatuses(t *testing.T) {
+	pool, q := dbtest.Setup(t)
+	ctx := context.Background()
+
+	authSvc := auth.NewService(q, time.Now)
+	_, token, err := authSvc.Signup(ctx, "lh-handler@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	user, err := authSvc.UserFromToken(ctx, token)
+	if err != nil {
+		t.Fatalf("UserFromToken() error = %v", err)
+	}
+	insertHealthLink(t, pool, q, user.ID, "stale", "https://example.test/stale", healthTo.Add(-10*24*time.Hour))
+
+	handler := httpx.RequireUser(authSvc)(analytics.NewLinkHealthHandler(
+		analytics.NewLinkHealthService(q), func() time.Time { return healthTo }))
+
+	anon := httptest.NewRequest(http.MethodGet, "/api/link-health", nil)
+	anonRec := httptest.NewRecorder()
+	handler.ServeHTTP(anonRec, anon)
+	if anonRec.Code != http.StatusUnauthorized {
+		t.Fatalf("anonymous status = %d, want 401", anonRec.Code)
+	}
+
+	bad := httptest.NewRequest(http.MethodGet, "/api/link-health?range=1y", nil)
+	bad.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: token})
+	badRec := httptest.NewRecorder()
+	handler.ServeHTTP(badRec, bad)
+	if badRec.Code != http.StatusBadRequest {
+		t.Fatalf("bad range status = %d, want 400", badRec.Code)
+	}
+
+	ok := httptest.NewRequest(http.MethodGet, "/api/link-health?range=7d", nil)
+	ok.AddCookie(&http.Cookie{Name: auth.SessionCookieName, Value: token})
+	okRec := httptest.NewRecorder()
+	handler.ServeHTTP(okRec, ok)
+	if okRec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200: %s", okRec.Code, okRec.Body)
+	}
+
+	var body struct {
+		Range string `json:"range"`
+		From  string `json:"from"`
+		To    string `json:"to"`
+		Items []struct {
+			Slug    string   `json:"slug"`
+			Reasons []string `json:"reasons"`
+		} `json:"items"`
+		ItemsTruncated bool `json:"items_truncated"`
+	}
+	if err := json.Unmarshal(okRec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if body.Range != "7d" {
+		t.Errorf("range = %q, want 7d", body.Range)
+	}
+	if len(body.Items) != 1 || body.Items[0].Slug != "stale" {
+		t.Fatalf("items = %+v, want one stale link", body.Items)
+	}
+	if len(body.Items[0].Reasons) != 1 || body.Items[0].Reasons[0] != analytics.ReasonNoClicks {
+		t.Fatalf("reasons = %v, want [no_clicks]", body.Items[0].Reasons)
+	}
+	if body.From == "" || body.To == "" {
+		t.Error("from/to missing from the response")
 	}
 }

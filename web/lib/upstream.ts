@@ -19,15 +19,22 @@ const literalPaths = new Set([
   "/api/auth/password/reset/confirm",
   "/api/links",
   "/api/overview",
+  "/api/link-health",
+  "/api/blocked-domains",
   "/api/report",
 ])
 
 const linkByID = z.string().regex(/^\/api\/links\/[0-9]+$/)
 const linkStats = z.string().regex(/^\/api\/links\/[0-9]+\/stats$/)
+const linkQR = z.string().regex(/^\/api\/links\/[0-9]+\/qr\.svg$/)
 
 export function isAllowedPath(path: string): boolean {
   if (literalPaths.has(path)) return true
-  return linkByID.safeParse(path).success || linkStats.safeParse(path).success
+  return (
+    linkByID.safeParse(path).success ||
+    linkStats.safeParse(path).success ||
+    linkQR.safeParse(path).success
+  )
 }
 
 // Cloudflare sets x-real-ip on Vercel. Locally nothing does, and Go treats the

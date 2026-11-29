@@ -67,7 +67,6 @@ export async function getOverview(
 // them. Follow the cursor to the end, with a page ceiling so a bad cursor
 // cannot loop forever (40 pages is 2000 links).
 const LINK_PAGE_LIMIT = 40
-
 export async function getAllLinks(cookie: string | null): Promise<Link[]> {
   const out: Link[] = []
   let cursor = ""
@@ -86,4 +85,16 @@ export async function getAllLinks(cookie: string | null): Promise<Link[]> {
   }
 
   return out
+}
+
+export type BlockedDomain = {
+  domain: string
+  reason: string
+  created_at: string
+}
+
+export async function getBlockedDomains(cookie: string | null): Promise<BlockedDomain[]> {
+  const res = await goFetch("/api/blocked-domains", { cookie })
+  if (!res.ok) throw new Error("could not load the blocklist")
+  return ((await res.json()) as { domains: BlockedDomain[] }).domains
 }

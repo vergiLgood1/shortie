@@ -1,4 +1,5 @@
 import { AppSidebar } from "@/components/app-sidebar"
+import { CommandPalette } from "@/components/command-palette"
 import { SiteHeader } from "@/components/site-header"
 import { UnverifiedBanner } from "@/components/unverified-banner"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
@@ -28,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </div>
         </div>
       </SidebarInset>
+      <CommandPalette />
     </SidebarProvider>
   )
 }

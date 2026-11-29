@@ -105,6 +105,7 @@ func NewRouter(d Deps) http.Handler {
 	}
 	mux.Handle("GET /api/links/{id}/stats", statsHandler)
 	mux.Handle("GET /api/overview", overviewHandler)
+	mux.Handle("GET /api/blocked-domains", httpx.RequireUser(d.Auth)(abuse.NewDomainsHandler(d.Abuse)))
 	mux.Handle("/api/links", linksHandler)
 	mux.Handle("/api/links/", linksHandler)
 

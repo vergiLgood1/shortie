@@ -34,6 +34,7 @@ type Querier interface {
 	GetUserByID(ctx context.Context, id int64) (User, error)
 	InsertLink(ctx context.Context, arg InsertLinkParams) (Link, error)
 	ListBlockedDomains(ctx context.Context) ([]string, error)
+	ListBlockedDomainsDetailed(ctx context.Context, rowLimit int32) ([]ListBlockedDomainsDetailedRow, error)
 	ListLinksByUser(ctx context.Context, arg ListLinksByUserParams) ([]Link, error)
 	ListOpenReports(ctx context.Context, rowLimit int32) ([]ListOpenReportsRow, error)
 	MarkEmailTokenUsed(ctx context.Context, arg MarkEmailTokenUsedParams) (int64, error)

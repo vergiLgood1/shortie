@@ -97,6 +97,41 @@ func (q *Queries) ListBlockedDomains(ctx context.Context) ([]string, error) {
 	return items, nil
 }
 
+const listBlockedDomainsDetailed = `-- name: ListBlockedDomainsDetailed :many
+SELECT domain,
+       coalesce(reason, '')::text AS reason,
+       created_at
+FROM blocked_domains
+ORDER BY domain
+LIMIT $1
+`
+
+type ListBlockedDomainsDetailedRow struct {
+	Domain    string
+	Reason    string
+	CreatedAt time.Time
+}
+
+func (q *Queries) ListBlockedDomainsDetailed(ctx context.Context, rowLimit int32) ([]ListBlockedDomainsDetailedRow, error) {
+	rows, err := q.db.Query(ctx, listBlockedDomainsDetailed, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBlockedDomainsDetailedRow
+	for rows.Next() {
+		var i ListBlockedDomainsDetailedRow
+		if err := rows.Scan(&i.Domain, &i.Reason, &i.CreatedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenReports = `-- name: ListOpenReports :many
 SELECT r.id, r.link_id, r.reporter_email, r.reason, r.created_at, l.slug
 FROM link_reports r

@@ -2,6 +2,14 @@
 SELECT domain FROM blocked_domains
 ORDER BY domain;
 
+-- name: ListBlockedDomainsDetailed :many
+SELECT domain,
+       coalesce(reason, '')::text AS reason,
+       created_at
+FROM blocked_domains
+ORDER BY domain
+LIMIT sqlc.arg(row_limit);
+
 -- name: CreateBlockedDomain :one
 INSERT INTO blocked_domains (domain, reason)
 VALUES (sqlc.arg(domain), sqlc.narg(reason))

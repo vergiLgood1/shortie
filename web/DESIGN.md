@@ -20,7 +20,7 @@ colors:
   hairline-dark: "oklch(0.3089 0.0038 264.5091)"
   field-border: "oklch(0.66 0 180)"
   field-border-dark: "oklch(0.53 0.01 274)"
-  danger: "oklch(0.6540 0.2320 28.6600)"
+  danger: "oklch(0.54 0.21 27)"
   danger-dark: "oklch(0.5880 0.1990 24.3930)"
   data-1: "oklch(0.5772 0.2129 274)"
   data-2: "oklch(0.8726 0.0593 270.4500)"
@@ -176,7 +176,7 @@ shadcn preset and do not match the roles, so never put a solid indigo in an
 - **Chip Surface** (`oklch(0.8880 0 172.405)` light, `oklch(0.3000 0.0080 285.74)` dark): the fill behind status badges and count chips. One step darker than the card in light mode, one step lighter in dark, so a chip reads as inset without needing a border.
 - **Hairline** (`oklch(0.9401 0 0)` light, `oklch(0.3089 0.0038 264.5091)` dark): card rings, table rules, sidebar edge.
 - **Field Border** (`oklch(0.66 0 180)` light, `oklch(0.53 0.01 274)` dark): input and select strokes only, tuned to clear 3:1 against the page.
-- **Danger** (`oklch(0.6540 0.2320 28.66)` light, `oklch(0.5880 0.1990 24.393)` dark): destructive actions and invalid fields. Never used for emphasis.
+- **Danger** (`oklch(0.54 0.21 27)` light, `oklch(0.5880 0.1990 24.393)` dark): destructive actions and invalid fields. White label text measures 5.62:1 on the light fill and 4.57:1 on the dark one, so both pass for 14px labels. Never used for emphasis.
 
 ### Named Rules
 **The One Signal Rule.** Electric indigo appears on at most three elements per screen: the primary action, the active navigation item, and one data series or highlighted metric. If a fourth indigo element appears, one of them is wrong.
@@ -254,7 +254,7 @@ The recurring silhouette is the soft rectangle: generous corner, hairline edge, 
 - **Hover / Focus:** hover darkens the fill by roughly 4% lightness. Focus adds a 3px indigo ring at 50% opacity and shifts the border to the ring colour. Active nudges down 1px.
 - **Outline:** card-white fill, hairline border, ink text. The default for secondary actions.
 - **Ghost:** transparent until hover, then Indigo Wash. Used in toolbars and table row actions.
-- **Destructive:** danger fill with white text in light mode, dark ink text on the lighter dark-mode red. Confirmation required.
+- **Destructive:** danger fill with white text in both modes (5.62:1 light, 4.57:1 dark). Confirmation required.
 
 ### Chips and Badges
 - **Style:** pill radius, 20px tall, 12px medium label, Chip Surface background with ink text at rest.

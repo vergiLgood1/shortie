@@ -3,8 +3,7 @@ import { DataTable } from "@/components/data-table"
 import { DevicePieChart } from "@/components/dashboard/device-pie-chart"
 import { TopLinksBarChart } from "@/components/dashboard/top-links-bar-chart"
 import { SectionCards } from "@/components/section-cards"
-import { goFetch, getOverview, type OverviewRange } from "@/lib/api-server"
-import type { Link, LinksPage } from "@/lib/api-client"
+import { getAllLinks, getOverview, type OverviewRange } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
 
 const allowedRanges: OverviewRange[] = ["7d", "30d", "90d"]
@@ -24,10 +23,7 @@ export default async function DashboardPage({
   const cookie = await sessionCookieHeader()
   const overview = await getOverview(range, cookie)
 
-  const linkRes = await goFetch("/api/links", { cookie }).catch(() => null)
-  const links: Link[] = linkRes?.ok
-    ? ((await linkRes.json()) as LinksPage).links
-    : []
+  const links = await getAllLinks(cookie).catch(() => [])
 
   return (
     <>

@@ -40,11 +40,11 @@ const chartConfig = {
   },
   desktop: {
     label: "Desktop",
-    color: "var(--primary)",
+    color: "var(--chart-1)",
   },
   mobile: {
     label: "Mobile",
-    color: "var(--primary)",
+    color: "var(--chart-3)",
   },
 } satisfies ChartConfig
 
@@ -54,10 +54,14 @@ const rangeLabel: Record<OverviewRange, string> = {
   "7d": "Last 7 days",
 }
 
+// The API sends date-only keys ("2026-11-29"), which Date parses as UTC
+// midnight. Formatting that in the runtime zone would print the previous day
+// west of UTC and disagree between server and client, so pin the formatter.
 function dayLabel(value: string) {
   return new Date(value).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   })
 }
 

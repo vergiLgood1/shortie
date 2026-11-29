@@ -364,7 +364,7 @@ const columns = columnHelper.columns([
     cell: ({ row }) => (
       <Badge variant="outline" className="px-1.5 text-muted-foreground">
         {row.original.status === "Active" ? (
-          <CircleCheckIcon className="fill-green-500 dark:fill-green-400" />
+          <CircleCheckIcon className="fill-muted-foreground" />
         ) : (
           <LoaderIcon />
         )}
@@ -561,7 +561,7 @@ function LinksPanel({
         </DndContext>
       </div>
       <div className="flex items-center justify-between px-4">
-        <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
+        <div className="hidden flex-1 text-sm text-muted-foreground tabular-nums lg:flex">
           {table.getFilteredSelectedRowModel().rows.length} of{" "}
           {table.getFilteredRowModel().rows.length} row(s) selected.
         </div>
@@ -594,7 +594,7 @@ function LinksPanel({
               </SelectContent>
             </Select>
           </div>
-          <div className="flex w-fit items-center justify-center text-sm font-medium">
+          <div className="flex w-fit items-center justify-center text-sm font-medium tabular-nums">
             Page {table.state.pagination.pageIndex + 1} of{" "}
             {table.getPageCount()}
           </div>
@@ -792,10 +792,13 @@ type StatsState =
   | { key: string; days: DayPoint[] }
   | { key: string; error: string }
 
+// Date-only keys parse as UTC midnight; formatting them in the runtime zone
+// would shift the label a day west of UTC and differ between server and client.
 function dayLabel(value: string) {
   return new Date(value).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   })
 }
 

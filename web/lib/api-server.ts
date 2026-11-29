@@ -61,3 +61,29 @@ export async function getOverview(
   if (!res.ok) throw new Error("could not load the overview")
   return (await res.json()) as Overview
 }
+
+// The list endpoint pages by cursor and caps each page at 50, so the dashboard
+// table would silently show the first 50 links while the KPI counts all of
+// them. Follow the cursor to the end, with a page ceiling so a bad cursor
+// cannot loop forever (40 pages is 2000 links).
+const LINK_PAGE_LIMIT = 40
+
+export async function getAllLinks(cookie: string | null): Promise<Link[]> {
+  const out: Link[] = []
+  let cursor = ""
+
+  for (let page = 0; page < LINK_PAGE_LIMIT; page++) {
+    const search = new URLSearchParams()
+    if (cursor) search.set("cursor", cursor)
+    const res = await goFetch(`/api/links?${search.toString()}`, { cookie })
+    if (!res.ok) break
+
+    const body = (await res.json()) as { links: Link[]; next_cursor?: string }
+    out.push(...body.links)
+
+    if (!body.next_cursor || body.links.length === 0) break
+    cursor = body.next_cursor
+  }
+
+  return out
+}

@@ -9,6 +9,10 @@ const titles: Record<string, string> = {
   "/dashboard": "Overview",
   "/dashboard/links": "Links",
   "/dashboard/analytics": "Analytics",
+  "/dashboard/link-health": "Link health",
+  "/dashboard/safety": "Safety",
+  "/dashboard/qr-codes": "QR codes",
+  "/dashboard/utm-builder": "UTM builder",
   "/dashboard/settings": "Settings",
 }
 

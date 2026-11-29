@@ -1,24 +1,25 @@
 "use client"
 
 import {
+  ActivityIcon,
   ChartAreaIcon,
   CircleHelpIcon,
   CommandIcon,
-  DatabaseIcon,
-  FileChartColumnIcon,
   FileExclamationPoint,
-  FileIcon,
   LayoutDashboardIcon,
   Link2Icon,
+  QrCodeIcon,
   SearchIcon,
-  Settings2Icon
+  Settings2Icon,
+  ShieldCheckIcon,
+  TagIcon,
 } from "lucide-react"
 import Link from "next/link"
 import * as React from "react"
 
-import { NavDocuments } from "@/components/nav-documents"
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
+import { NavTools } from "@/components/nav-tools"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
@@ -35,6 +36,8 @@ const navMain = [
   { title: "Dashboard", url: "/dashboard", icon: <LayoutDashboardIcon /> },
   { title: "Links", url: "/dashboard/links", icon: <Link2Icon /> },
   { title: "Analytics", url: "/dashboard/analytics", icon: <ChartAreaIcon /> },
+  { title: "Link health", url: "/dashboard/link-health", icon: <ActivityIcon /> },
+  { title: "Safety", url: "/dashboard/safety", icon: <ShieldCheckIcon /> },
 ]
 
 const navSecondary = [
@@ -60,12 +63,9 @@ const navSecondary = [
   },
 ]
 
-// Still the template's placeholders: the user wants to decide their real
-// destinations later.
-const documents = [
-  { name: "Data Library", url: "#", icon: <DatabaseIcon /> },
-  { name: "Reports", url: "#", icon: <FileChartColumnIcon /> },
-  { name: "Word Assistant", url: "#", icon: <FileIcon /> },
+const tools = [
+  { name: "QR codes", url: "/dashboard/qr-codes", icon: <QrCodeIcon /> },
+  { name: "UTM builder", url: "/dashboard/utm-builder", icon: <TagIcon /> },
 ]
 
 export function AppSidebar({
@@ -89,7 +89,7 @@ export function AppSidebar({
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={navMain} />
-        <NavDocuments items={documents} />
+        <NavTools items={tools} />
         <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>

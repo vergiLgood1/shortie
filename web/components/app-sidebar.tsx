@@ -1,20 +1,20 @@
 "use client"
 
-import * as React from "react"
-import Link from "next/link"
 import {
   ChartAreaIcon,
-    CommandIcon,
-    FileChartColumnIcon,
-    FileIcon,
-    FileTextIcon,
-    DatabaseIcon,
-    LayoutDashboardIcon,
-    Link2Icon,
-    Settings2Icon,
-    CircleHelpIcon,
-    SearchIcon,
-  } from "lucide-react"
+  CircleHelpIcon,
+  CommandIcon,
+  DatabaseIcon,
+  FileChartColumnIcon,
+  FileExclamationPoint,
+  FileIcon,
+  LayoutDashboardIcon,
+  Link2Icon,
+  SearchIcon,
+  Settings2Icon
+} from "lucide-react"
+import Link from "next/link"
+import * as React from "react"
 
 import { NavDocuments } from "@/components/nav-documents"
 import { NavMain } from "@/components/nav-main"
@@ -35,8 +35,6 @@ const navMain = [
   { title: "Dashboard", url: "/dashboard", icon: <LayoutDashboardIcon /> },
   { title: "Links", url: "/dashboard/links", icon: <Link2Icon /> },
   { title: "Analytics", url: "/dashboard/analytics", icon: <ChartAreaIcon /> },
-  { title: "Reports", url: "/report", icon: <FileTextIcon /> },
-  { title: "Settings", url: "/dashboard/settings", icon: <Settings2Icon /> },
 ]
 
 const navSecondary = [
@@ -49,6 +47,11 @@ const navSecondary = [
     title: "Get Help",
     url: "#",
     icon: <CircleHelpIcon />,
+  },
+  {
+    title: "Report abuse",
+    url: "/report",
+    icon: <FileExclamationPoint />,
   },
   {
     title: "Search",
@@ -85,7 +88,7 @@ export function AppSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={navMain} canCreate={user.email_verified} />
+        <NavMain items={navMain} />
         <NavDocuments items={documents} />
         <NavSecondary items={navSecondary} className="mt-auto" />
       </SidebarContent>

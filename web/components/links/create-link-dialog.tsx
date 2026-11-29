@@ -92,7 +92,7 @@ export function CreateLinkDialog({
       <DialogTrigger
         render={
           <Button
-            size="sm"
+            size="default"
             disabled={disabled}
             title={disabled ? "Confirm your email first" : undefined}
           />

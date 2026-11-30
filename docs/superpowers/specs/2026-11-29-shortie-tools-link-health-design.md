@@ -73,7 +73,8 @@ Layout:
    Reason chips, in fixed order:
    - `Reported` — at least one unresolved row in `link_reports`.
    - `Duplicate destination` — another enabled link of the same user stores the
-     exact same destination string. Every member of the group is flagged.
+     exact same destination string. Every member of the group is flagged, and the
+     other slugs are printed under the chips so touch and keyboard users see them.
    - `No clicks` — zero human clicks in range, and the link existed before the
      window started. A link created two minutes ago is not dead yet.
 3. Row action **Disable** calls the existing `PATCH /api/links/{id}` through the
@@ -133,7 +134,9 @@ Field sources, so no number gets a second definition:
   inside the range; `null` when it has never been clicked.
 - `items` is capped at 100 rows. When the cap trims the list the response sets
   `"items_truncated": true` and the page says so under the table. Without the cap
-  a 2 000-link account would ship a 2 000-row RSC payload.
+  a 2 000-link account would ship a 2 000-row RSC payload. `attention_total`
+  carries the uncapped count so the **Needs attention** card never shows the
+  cap value as if it were the total.
 
 ### Queries to add (`internal/db/queries/stats.sql`)
 

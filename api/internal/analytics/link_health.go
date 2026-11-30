@@ -50,6 +50,7 @@ type LinkHealth struct {
 	HumanClicks    int64        `json:"human_clicks"`
 	BotClicks      int64        `json:"bot_clicks"`
 	Items          []HealthItem `json:"items"`
+	AttentionTotal int64        `json:"attention_total"`
 	ItemsTruncated bool         `json:"items_truncated"`
 }
 
@@ -146,6 +147,7 @@ func (s *LinkHealthService) Health(ctx context.Context, userID int64, from, to t
 		HumanClicks:    current.Clicks,
 		BotClicks:      current.Bots,
 		Items:          items,
+		AttentionTotal: int64(len(items)),
 		ItemsTruncated: false,
 	}
 	if len(out.Items) > linkHealthItemLimit {

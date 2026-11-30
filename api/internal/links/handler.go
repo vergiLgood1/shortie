@@ -1,6 +1,7 @@
 package links
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -147,11 +148,16 @@ func (h *Handler) qr(w http.ResponseWriter, r *http.Request) {
 	}
 
 	scale := parseQRScale(r.URL.Query().Get("scale"))
+	var svg bytes.Buffer
+	if err := writeQRSVG(&svg, QRPayload(h.baseURL, link.Slug), scale); err != nil {
+		writeError(w, http.StatusInternalServerError, "internal", "could not render the QR code")
+		return
+	}
 	w.Header().Set("Content-Type", "image/svg+xml; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
-	_ = writeQRSVG(w, QRPayload(h.baseURL, link.Slug), scale)
+	_, _ = w.Write(svg.Bytes())
 }
 
 func (h *Handler) update(w http.ResponseWriter, r *http.Request) {

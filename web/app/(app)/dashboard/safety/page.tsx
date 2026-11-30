@@ -24,7 +24,22 @@ function formatDate(raw: string): string {
 export default async function SafetyPage() {
   await requireSession()
   const cookie = await sessionCookieHeader()
-  const domains = await getBlockedDomains(cookie).catch(() => [])
+  const domains = await getBlockedDomains(cookie).catch(() => null)
+
+  if (!domains) {
+    return (
+      <div className="px-4 lg:px-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Could not load the blocklist</CardTitle>
+            <CardDescription>
+              The API did not answer. Reload the page to try again.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col gap-4 px-4 lg:px-6">

@@ -89,6 +89,9 @@ export function CreateLinkDialog({
     <Dialog
       open={open}
       onOpenChange={(next) => {
+        // The trigger stays focusable so its hint is reachable; refuse the open
+        // instead of disabling the button outright.
+        if (disabled && next) return
         setOpen(next)
         if (!next) setErrors({})
       }}
@@ -97,8 +100,15 @@ export function CreateLinkDialog({
         render={
           <Button
             size="default"
-            disabled={disabled}
+            aria-disabled={disabled || undefined}
             title={disabled ? disabledHint : undefined}
+            className={disabled ? "opacity-50" : undefined}
+            onClick={(event) => {
+              if (disabled) {
+                event.preventDefault()
+                event.stopPropagation()
+              }
+            }}
           />
         }
       >

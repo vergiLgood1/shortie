@@ -234,6 +234,9 @@ func TestLinkHealthEmptyUser(t *testing.T) {
 	if got.ItemsTruncated {
 		t.Fatal("items_truncated is true for an empty account")
 	}
+	if got.AttentionTotal != 0 {
+		t.Fatalf("attention_total = %d, want 0", got.AttentionTotal)
+	}
 }
 
 func TestLinkHealthCountsHumanClicksOnly(t *testing.T) {
@@ -324,10 +327,14 @@ func TestLinkHealthHandlerStatuses(t *testing.T) {
 			Slug    string   `json:"slug"`
 			Reasons []string `json:"reasons"`
 		} `json:"items"`
-		ItemsTruncated bool `json:"items_truncated"`
+		ItemsTruncated bool  `json:"items_truncated"`
+		AttentionTotal int64 `json:"attention_total"`
 	}
 	if err := json.Unmarshal(okRec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decode body: %v", err)
+	}
+	if body.AttentionTotal != 1 {
+		t.Errorf("attention_total = %d, want 1", body.AttentionTotal)
 	}
 	if body.Range != "7d" {
 		t.Errorf("range = %q, want 7d", body.Range)

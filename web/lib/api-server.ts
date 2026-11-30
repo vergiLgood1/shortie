@@ -122,6 +122,7 @@ export type LinkHealth = {
   human_clicks: number
   bot_clicks: number
   items: HealthItem[]
+  attention_total: number
   items_truncated: boolean
 }
 

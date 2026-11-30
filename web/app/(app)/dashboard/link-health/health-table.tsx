@@ -90,20 +90,19 @@ function Stat({
 
 function ReasonChips({ item }: { item: HealthItem }) {
   return (
-    <div className="flex flex-wrap gap-1">
-      {item.reasons.map((reason) => (
-        <Badge
-          key={reason}
-          variant="outline"
-          title={
-            reason === "duplicate" && item.duplicate_slugs.length > 0
-              ? `Also used by /${item.duplicate_slugs.join(", /")}`
-              : undefined
-          }
-        >
-          {reasonLabel[reason]}
-        </Badge>
-      ))}
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap gap-1">
+        {item.reasons.map((reason) => (
+          <Badge key={reason} variant="outline">
+            {reasonLabel[reason]}
+          </Badge>
+        ))}
+      </div>
+      {item.duplicate_slugs.length > 0 ? (
+        <p className="text-muted-foreground text-xs">
+          Same destination as /{item.duplicate_slugs.join(", /")}
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -136,7 +135,7 @@ export function HealthTable({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-1 gap-4 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
         <Stat
           label={`Human clicks, ${range}`}
           value={data.human_clicks}
@@ -150,8 +149,12 @@ export function HealthTable({
         />
         <Stat
           label="Needs attention"
-          value={data.items.length}
-          footer={data.items_truncated ? "Showing the first 100" : "One row per finding"}
+          value={data.attention_total}
+          footer={
+            data.items_truncated
+              ? `Showing the first ${number.format(data.items.length)} of ${number.format(data.attention_total)}`
+              : "One row per finding"
+          }
         />
       </div>
 
@@ -169,6 +172,7 @@ export function HealthTable({
               value={[range]}
               onValueChange={(value) => selectRange(value[0] ?? null)}
               variant="outline"
+              aria-label="Select a range"
               className="hidden *:data-[slot=toggle-group-item]:px-3! sm:flex"
             >
               <ToggleGroupItem value="7d">7d</ToggleGroupItem>

@@ -15,7 +15,9 @@ const blockedDomainsLimit int32 = 200
 
 // BlockedDomain is one row of the public reference list.
 type BlockedDomain struct {
-	Domain    string    `json:"domain"`
+	Domain string `json:"domain"`
+	// Reason is published to every signed-in user, so it has to stay a short
+	// classification ("phishing"), never an internal note about a report.
 	Reason    string    `json:"reason"`
 	CreatedAt time.Time `json:"created_at"`
 }

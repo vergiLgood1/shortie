@@ -172,6 +172,9 @@ Read-only reference: what Shortie refuses to shorten, and why.
 
 `RequireUser`. Response: `{"domains":[{"domain":"evil.test","reason":"phishing","created_at":"…"}]}`.
 
+`reason` is published verbatim, so it stays a short classification, never an
+internal note about the report that led to the block.
+
 The existing `ListBlockedDomains` query feeds `blocklist.Refresh` and stays
 domain-only. Widening it and capping it for the page would silently stop blocking
 domain 201, so the page gets its own query: `ListBlockedDomainsDetailed` selects

@@ -138,6 +138,9 @@ export function UtmForm({ canCreate }: { canCreate: boolean }) {
             </Button>
             <CreateLinkDialog
               disabled={!canCreate || !composed.url}
+              disabledHint={
+                canCreate ? "Fill in a destination first" : "Confirm your email first"
+              }
               label="Create link"
               initialDestination={composed.url}
             />

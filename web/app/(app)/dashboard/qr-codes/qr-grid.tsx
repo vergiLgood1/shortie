@@ -87,6 +87,7 @@ export function QrGrid({ links }: { links: Link[] }) {
                   <Button
                     size="sm"
                     variant="outline"
+                    nativeButton={false}
                     render={
                       <a
                         href={`/api/links/${link.id}/qr.svg?scale=10`}

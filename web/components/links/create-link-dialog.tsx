@@ -29,10 +29,12 @@ export function CreateLinkDialog({
   disabled,
   label = "New link",
   initialDestination,
+  disabledHint = "Confirm your email first",
 }: {
   disabled: boolean
   label?: string
   initialDestination?: string
+  disabledHint?: string
 }) {
   const router = useRouter()
   const formRef = useRef<HTMLFormElement>(null)
@@ -96,7 +98,7 @@ export function CreateLinkDialog({
           <Button
             size="default"
             disabled={disabled}
-            title={disabled ? "Confirm your email first" : undefined}
+            title={disabled ? disabledHint : undefined}
           />
         }
       >

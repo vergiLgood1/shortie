@@ -17,8 +17,11 @@ import {
   type OverviewRange,
 } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
+import { countryName } from "@/lib/countries"
+import { deviceLabels } from "@/lib/devices"
 
 import { AnalyticsControls } from "./analytics-controls"
+import { BreakdownPanel } from "./breakdown-panel"
 import { ClicksChart } from "./clicks-chart"
 
 const number = new Intl.NumberFormat("en-US")
@@ -168,23 +171,41 @@ export default async function AnalyticsPage({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card">
         <Stat
-          label={`Human clicks, ${range}`}
+          label={`Human clicks, ${rangeLabel[range].toLowerCase()}`}
           value={number.format(stats.total)}
-          footer={rangeLabel[range]}
+          footer="Bots are counted separately"
         />
         <Stat
-          label={`Bot clicks, ${range}`}
+          label={`Bot clicks, ${rangeLabel[range].toLowerCase()}`}
           value={number.format(stats.bots)}
           footer="Excluded from every human number"
         />
         <Stat
           label="Per day"
           value={perDay.toFixed(1)}
-          footer={`${rangeLabel[range].toLowerCase()}, human clicks`}
+          footer={`${rangeLabel[range].toLowerCase()}, human clicks only`}
         />
       </div>
 
       <ClicksChart data={stats.clicks_by_day} label={rangeLabel[range]} />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <BreakdownPanel
+          title="Referrer"
+          rows={stats.top_referrers}
+          renderName={(name) => (name === "direct" ? "Direct" : name)}
+        />
+        <BreakdownPanel
+          title="Country"
+          rows={stats.countries}
+          renderName={countryName}
+        />
+        <BreakdownPanel
+          title="Device"
+          rows={stats.devices}
+          renderName={(name) => deviceLabels[name] ?? name}
+        />
+      </div>
     </div>
   )
 }

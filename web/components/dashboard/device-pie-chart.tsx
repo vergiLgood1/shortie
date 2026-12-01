@@ -18,14 +18,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
+import { deviceLabels } from "@/lib/devices"
 import type { Overview } from "@/lib/api-server"
-
-export const deviceLabels: Record<string, string> = {
-  desktop: "Desktop",
-  mobile: "Mobile",
-  tablet: "Tablet",
-  unknown: "Unknown",
-}
 
 export function DevicePieChart({ data }: { data: Overview["device_split"] }) {
   if (data.length === 0) {

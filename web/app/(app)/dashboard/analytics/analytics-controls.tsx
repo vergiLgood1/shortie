@@ -34,6 +34,7 @@ export function AnalyticsControls({
   range: OverviewRange
 }) {
   const router = useRouter()
+  const selected = links.find((link) => link.id === selectedId)
 
   // Both controls navigate with the resolved link, so changing the range never
   // re-picks a different link for the new window behind the user's back.
@@ -58,7 +59,7 @@ export function AnalyticsControls({
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <Select value={String(selectedId)} onValueChange={selectLink}>
         <SelectTrigger className="w-full sm:w-72" aria-label="Select a link">
-          <SelectValue />
+          <SelectValue>{selected ? linkLabel(selected) : selectedId}</SelectValue>
         </SelectTrigger>
         <SelectContent className="rounded-xl">
           {links.map((link) => (
@@ -87,7 +88,7 @@ export function AnalyticsControls({
           size="sm"
           aria-label="Select a range"
         >
-          <SelectValue placeholder={rangeLabel[range]} />
+          <SelectValue>{rangeLabel[range]}</SelectValue>
         </SelectTrigger>
         <SelectContent className="rounded-xl">
           <SelectItem value="7d" className="rounded-lg">

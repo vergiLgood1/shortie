@@ -42,8 +42,6 @@ export function ClicksChart({
   data: LinkStats["clicks_by_day"]
   label: string
 }) {
-  const total = data.reduce((sum, point) => sum + point.clicks, 0)
-
   return (
     <Card className="@container/card">
       <CardHeader>
@@ -53,7 +51,7 @@ export function ClicksChart({
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
         <div
           role="img"
-          aria-label={`Clicks per day, ${label.toLowerCase()}. ${total} clicks and ${data.length} days.`}
+          aria-label={`Clicks per day, ${label.toLowerCase()}. ${data.length} days.`}
         >
           <ChartContainer
             config={chartConfig}

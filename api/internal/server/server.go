@@ -76,6 +76,14 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("/api/auth/", authHandler)
 
 	mux.Handle("GET /api/auth/me", httpx.RequireUser(d.Auth)(http.HandlerFunc(me)))
+
+	passwordLimit := httpx.NewLimiter(5, time.Hour)
+	logoutAllLimit := httpx.NewLimiter(10, time.Hour)
+	deleteAccountLimit := httpx.NewLimiter(3, time.Hour)
+	secureCookie := strings.HasPrefix(d.Config.BaseURL, "https://")
+	mux.Handle("POST /api/auth/password", httpx.RequireUser(d.Auth)(passwordLimit.Handler(handleChangePassword(d.Auth))))
+	mux.Handle("POST /api/auth/logout-all", httpx.RequireUser(d.Auth)(logoutAllLimit.Handler(handleLogoutAll(d.Auth, secureCookie))))
+	mux.Handle("DELETE /api/auth/account", httpx.RequireUser(d.Auth)(deleteAccountLimit.Handler(handleDeleteAccount(d.Auth, secureCookie))))
 	// RequireUser sits outside the limiter so an anonymous caller cannot burn a
 	// signed-in user's quota.
 	if d.EmailFlows != nil {

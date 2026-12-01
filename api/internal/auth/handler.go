@@ -123,6 +123,13 @@ func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	// Clear both names so a cookie left by the other mode cannot survive.
+	ClearSessionCookies(w, h.secureCookie)
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ClearSessionCookies removes both cookie names, so a cookie written in the
+// other mode cannot survive.
+func ClearSessionCookies(w http.ResponseWriter, secure bool) {
 	for _, name := range []string{SessionCookieName, SecureSessionCookieName} {
 		http.SetCookie(w, &http.Cookie{
 			Name:     name,
@@ -130,11 +137,10 @@ func (h *handler) logout(w http.ResponseWriter, r *http.Request) {
 			Path:     "/",
 			MaxAge:   -1,
 			HttpOnly: true,
-			Secure:   h.secureCookie || name == SecureSessionCookieName,
+			Secure:   secure || name == SecureSessionCookieName,
 			SameSite: http.SameSiteLaxMode,
 		})
 	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *handler) sessionCookieName() string {

@@ -96,7 +96,7 @@ export function NavUser({ user }: { user: SessionUser }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              <DropdownMenuItem render={<Link href="/dashboard/settings" />}>
+              <DropdownMenuItem render={<Link href="/dashboard/account" />}>
                 <CircleUserRoundIcon />
                 Account
               </DropdownMenuItem>

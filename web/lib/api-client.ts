@@ -85,3 +85,31 @@ export async function deleteLink(id: number): Promise<void> {
   const res = await fetch(`/api/links/${id}`, { method: "DELETE" })
   await throwIfNotOk(res)
 }
+export async function changePassword(input: {
+  currentPassword: string
+  newPassword: string
+}): Promise<void> {
+  const res = await fetch("/api/auth/password", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      current_password: input.currentPassword,
+      new_password: input.newPassword,
+    }),
+  })
+  await throwIfNotOk(res)
+}
+
+export async function logoutAll(): Promise<void> {
+  const res = await fetch("/api/auth/logout-all", { method: "POST" })
+  await throwIfNotOk(res)
+}
+
+export async function deleteAccount(password: string): Promise<void> {
+  const res = await fetch("/api/auth/account", {
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  })
+  await throwIfNotOk(res)
+}

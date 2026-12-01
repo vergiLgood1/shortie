@@ -1,32 +1,16 @@
 "use client"
 
-import { useState } from "react"
 import { MailWarningIcon } from "lucide-react"
+import { usePathname } from "next/navigation"
 
-import { Button } from "@/components/ui/button"
-import { readError } from "@/lib/errors"
-
-type State = "idle" | "sending" | "sent" | "error"
+import { ResendVerificationButton } from "@/components/resend-verification"
 
 export function UnverifiedBanner({ email }: { email: string }) {
-  const [state, setState] = useState<State>("idle")
-  const [message, setMessage] = useState("")
+  const pathname = usePathname()
 
-  async function resend() {
-    setState("sending")
-    setMessage("")
-
-    const res = await fetch("/api/auth/verify/resend", { method: "POST" })
-
-    if (res.status === 204) {
-      setState("sent")
-      setMessage("Sent. Check your inbox.")
-      return
-    }
-
-    setState("error")
-    setMessage((await readError(res)).error.message)
-  }
+  // The account page owns this action, so showing the banner there would put
+  // the same resend button on screen twice.
+  if (pathname === "/dashboard/account") return null
 
   return (
     <div className="border-b bg-muted/50">
@@ -38,25 +22,8 @@ export function UnverifiedBanner({ email }: { email: string }) {
             <span className="text-muted-foreground">We sent a link to {email}.</span>
           </p>
         </div>
-        <div className="flex items-center gap-3 pl-6 sm:pl-0">
-          {message ? (
-            <p
-              role={state === "error" ? "alert" : "status"}
-              className={
-                state === "error" ? "text-destructive text-xs" : "text-muted-foreground text-xs"
-              }
-            >
-              {message}
-            </p>
-          ) : null}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={resend}
-            disabled={state === "sending" || state === "sent"}
-          >
-            {state === "sending" ? "Sending…" : state === "sent" ? "Sent" : "Resend email"}
-          </Button>
+        <div className="pl-6 sm:pl-0">
+          <ResendVerificationButton />
         </div>
       </div>
     </div>

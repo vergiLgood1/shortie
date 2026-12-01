@@ -9,7 +9,7 @@ import { LoginForm } from "./login-form"
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>
+  searchParams: Promise<{ next?: string; account?: string }>
 }) {
   if (await getSession()) redirect("/dashboard")
 
@@ -24,6 +24,9 @@ export default async function LoginPage({
           Use the email and password you signed up with.
         </p>
       </div>
+      {params.account === "deleted" ? (
+        <p className="text-muted-foreground text-sm">Your account was deleted.</p>
+      ) : null}
       <LoginForm next={next} />
       <p className="text-muted-foreground text-sm">
         No account yet?{" "}

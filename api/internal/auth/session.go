@@ -94,3 +94,15 @@ func (s *SessionStore) Delete(ctx context.Context, token string) error {
 	}
 	return nil
 }
+
+// DeleteOthers ends every session for the user except the one holding token.
+func (s *SessionStore) DeleteOthers(ctx context.Context, userID int64, token string) error {
+	sum := sha256.Sum256([]byte(token))
+	if err := s.q.DeleteOtherSessionsForUser(ctx, sqlcgen.DeleteOtherSessionsForUserParams{
+		UserID:   userID,
+		KeepHash: sum[:],
+	}); err != nil {
+		return fmt.Errorf("auth: delete other sessions: %w", err)
+	}
+	return nil
+}

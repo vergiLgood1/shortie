@@ -17,6 +17,7 @@ var (
 	ErrEmailTaken         = errors.New("auth: email already registered")
 	ErrInvalidCredentials = errors.New("auth: invalid email or password")
 	ErrInvalidInput       = errors.New("auth: invalid input")
+	ErrInvalidPassword    = errors.New("auth: invalid password")
 	ErrTooManyAttempts    = errors.New("auth: too many failed sign-in attempts")
 )
 
@@ -97,6 +98,71 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 		return nil
 	}
 	return s.sessions.Delete(ctx, token)
+}
+
+// ChangePassword verifies the current password, writes a new hash, keeps the
+// session that asked for the change, and ends every other one. It also drops
+// unused reset tokens: a link minted before the change must not set a new
+// password afterwards.
+func (s *Service) ChangePassword(ctx context.Context, userID int64, currentToken, current, next string) error {
+	row, err := s.q.GetUserByID(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidPassword
+	}
+	if err != nil {
+		return fmt.Errorf("auth: load user: %w", err)
+	}
+	if !VerifyPassword(row.PasswordHash, current) {
+		return ErrInvalidPassword
+	}
+	if !validPassword(next) || next == current {
+		return ErrInvalidInput
+	}
+
+	hash, err := HashPassword(next)
+	if err != nil {
+		return err
+	}
+	if err := s.q.UpdatePasswordHash(ctx, sqlcgen.UpdatePasswordHashParams{ID: userID, PasswordHash: hash}); err != nil {
+		return fmt.Errorf("auth: update password: %w", err)
+	}
+	if err := s.sessions.DeleteOthers(ctx, userID, currentToken); err != nil {
+		return err
+	}
+	if err := s.q.DeleteUnusedEmailTokensForUser(ctx, sqlcgen.DeleteUnusedEmailTokensForUserParams{
+		UserID: userID,
+		Kind:   tokenKindReset,
+	}); err != nil {
+		return fmt.Errorf("auth: drop reset tokens: %w", err)
+	}
+	return nil
+}
+
+// LogoutAll ends every session the user has, on every device.
+func (s *Service) LogoutAll(ctx context.Context, userID int64) error {
+	if err := s.q.DeleteSessionsForUser(ctx, userID); err != nil {
+		return fmt.Errorf("auth: delete sessions: %w", err)
+	}
+	return nil
+}
+
+// DeleteAccount removes the user. Links, sessions, and click rows follow
+// through ON DELETE CASCADE.
+func (s *Service) DeleteAccount(ctx context.Context, userID int64, password string) error {
+	row, err := s.q.GetUserByID(ctx, userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrInvalidPassword
+	}
+	if err != nil {
+		return fmt.Errorf("auth: load user: %w", err)
+	}
+	if !VerifyPassword(row.PasswordHash, password) {
+		return ErrInvalidPassword
+	}
+	if err := s.q.DeleteUser(ctx, userID); err != nil {
+		return fmt.Errorf("auth: delete user: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) UserFromToken(ctx context.Context, token string) (User, error) {

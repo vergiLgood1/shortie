@@ -8,6 +8,7 @@ import (
 
 	"github.com/vergiLgood1/shortie/api/internal/auth"
 	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 )
 
 func TestLogoutInvalidatesSession(t *testing.T) {
@@ -96,5 +97,100 @@ func TestLoginLocksAccountAfterRepeatedFailures(t *testing.T) {
 	c.at = c.at.Add(16 * time.Minute)
 	if _, _, err := svc.Login(ctx, email, "rahasia12345", nil); err != nil {
 		t.Fatalf("Login() after the lock window = %v, want success", err)
+	}
+}
+
+func TestChangePasswordRejectsWrongCurrent(t *testing.T) {
+	ctx := context.Background()
+	_, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
+	user, token, err := svc.Signup(ctx, "wrong-current@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	if err := svc.ChangePassword(ctx, user.ID, token, "not-the-password", "rahasia123456"); !errors.Is(err, auth.ErrInvalidPassword) {
+		t.Fatalf("ChangePassword() error = %v, want ErrInvalidPassword", err)
+	}
+}
+
+func TestChangePasswordRejectsShortOrRepeatedPassword(t *testing.T) {
+	ctx := context.Background()
+	_, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
+	user, token, err := svc.Signup(ctx, "policy@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	if err := svc.ChangePassword(ctx, user.ID, token, "rahasia12345", "short"); !errors.Is(err, auth.ErrInvalidInput) {
+		t.Fatalf("short password error = %v, want ErrInvalidInput", err)
+	}
+	if err := svc.ChangePassword(ctx, user.ID, token, "rahasia12345", "rahasia12345"); !errors.Is(err, auth.ErrInvalidInput) {
+		t.Fatalf("repeated password error = %v, want ErrInvalidInput", err)
+	}
+}
+
+func TestChangePasswordKeepsThisSessionAndDropsOthers(t *testing.T) {
+	ctx := context.Background()
+	_, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
+	user, current, err := svc.Signup(ctx, "keep@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	_, other, err := svc.Login(ctx, "keep@shortie.test", "rahasia12345", nil)
+	if err != nil {
+		t.Fatalf("Login() error = %v", err)
+	}
+
+	if err := svc.ChangePassword(ctx, user.ID, current, "rahasia12345", "rahasia123456"); err != nil {
+		t.Fatalf("ChangePassword() error = %v", err)
+	}
+	if _, err := svc.UserFromToken(ctx, current); err != nil {
+		t.Fatalf("current session after change = %v, want valid", err)
+	}
+	if _, err := svc.UserFromToken(ctx, other); err == nil {
+		t.Fatal("other session survived the password change")
+	}
+	if _, _, err := svc.Login(ctx, "keep@shortie.test", "rahasia123456", nil); err != nil {
+		t.Fatalf("Login() with the new password = %v", err)
+	}
+	if _, _, err := svc.Login(ctx, "keep@shortie.test", "rahasia12345", nil); !errors.Is(err, auth.ErrInvalidCredentials) {
+		t.Fatalf("Login() with the old password = %v, want ErrInvalidCredentials", err)
+	}
+}
+
+func TestChangePasswordDropsUnusedResetTokens(t *testing.T) {
+	ctx := context.Background()
+	pool, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
+	user, token, err := svc.Signup(ctx, "reset-token@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	if _, err := q.CreateEmailToken(ctx, sqlcgen.CreateEmailTokenParams{
+		UserID:    user.ID,
+		Kind:      "reset",
+		TokenHash: make([]byte, 32),
+		ExpiresAt: time.Now().Add(time.Hour),
+	}); err != nil {
+		t.Fatalf("CreateEmailToken() error = %v", err)
+	}
+
+	if err := svc.ChangePassword(ctx, user.ID, token, "rahasia12345", "rahasia123456"); err != nil {
+		t.Fatalf("ChangePassword() error = %v", err)
+	}
+
+	var remaining int
+	if err := pool.QueryRow(ctx,
+		"SELECT count(*) FROM email_tokens WHERE user_id = $1 AND kind = 'reset' AND used_at IS NULL",
+		user.ID,
+	).Scan(&remaining); err != nil {
+		t.Fatalf("count reset tokens: %v", err)
+	}
+	if remaining != 0 {
+		t.Fatalf("unused reset tokens after change = %d, want 0", remaining)
 	}
 }

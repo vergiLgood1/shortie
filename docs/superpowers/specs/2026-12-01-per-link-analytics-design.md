@@ -97,12 +97,18 @@ error state.
    is reading survives a range change. Without this, the selector would show a
    link the URL does not name, and a range change would silently re-pick the
    busiest link for the new window.
-7. **Breakdowns are ranked lists with a proportional bar, not pies.** Five rows
-   of text compare better than five pie slices, and the device pie already lives
-   on the overview page. Bar width is the row's share of the largest row, so the
-   top row is always full width. The bar is decorative: neutral
-   `bg-foreground/10` fill, `aria-hidden`, with the count as the real text.
-   Panels never pad to five rows, so a zero-count row cannot appear.
+7. **Each breakdown uses the shadcn chart form that fits its shape.** Referrer
+   is a horizontal bar chart, because hostnames are long and a bar keeps them
+   readable left to right. Country is a donut, because it answers "where is the
+   bulk" at a glance and a handful of slices stay separable. Device is a radial
+   ring chart, because `mobile`/`desktop`/`tablet` is a short fixed set and the
+   rings read as one gauge rather than three competing bars. Series colours come
+   from the data ramp (`--chart-1` through `--chart-5`) in rank order, never a
+   second hue (`DESIGN.md:289`). The count is never tooltip-only: the bar labels
+   each value, and the donut and the rings carry a ranked legend with the number
+   in `tabular-nums`. Panels never pad to five rows, so a zero-count row cannot
+   appear. Every chart also emits an `sr-only` sentence listing `name count`
+   pairs, so a screen reader gets the ranking without the shapes.
 8. **Country names, not codes.** `Intl.DisplayNames(["en"], { type: "region" })`
    turns `US` into "United States". The lookup is wrapped in `try`/`catch`
    because `.of()` throws `RangeError` on a structurally invalid region such as

@@ -335,6 +335,12 @@ git commit -m "feat(web): add the per-link analytics report"
 
 ### Task 4: Breakdown panels and the empty states
 
+> **Superseded (2026-12-01):** the ranked-list-with-neutral-bar design below was
+> replaced at the user's request by shadcn charts: a horizontal bar for referrer,
+> a donut for country, and a radial ring for device, with the count in a ranked
+> legend. The file is now `breakdowns.tsx`; spec decision 7 carries the contract.
+> The empty-state behaviour described here still holds.
+
 **Files:**
 - Create: `web/app/(app)/dashboard/analytics/breakdown-panel.tsx`
 - Modify: `web/app/(app)/dashboard/analytics/page.tsx`

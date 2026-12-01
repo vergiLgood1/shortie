@@ -483,7 +483,7 @@ git commit -m "feat(seed): add reports and blocked domains"
 - Produces: `seed.CheckDatabaseURL(raw string, allowRemote bool) (loopback bool, err error)`.
 - Produces CLI: `shortie seed [--email] [--password] [--reset]`, env `DATABASE_URL`, `SEED_PASSWORD`, `SEED_ALLOW_REMOTE=1`.
 
-- [ ] **Step 1: Write the failing table test**
+- [x] **Step 1: Write the failing table test**
 
 ```go
 func TestCheckDatabaseURL(t *testing.T) {
@@ -506,7 +506,7 @@ func TestCheckDatabaseURL(t *testing.T) {
 
 `allowRemote == true` never returns an error for a well-formed URL.
 
-- [ ] **Step 2: Run it to verify it fails**
+- [x] **Step 2: Run it to verify it fails**
 
 ```sh
 cd api && go test ./internal/seed/ -run TestCheckDatabaseURL -v
@@ -514,11 +514,11 @@ cd api && go test ./internal/seed/ -run TestCheckDatabaseURL -v
 
 Expected: FAIL, `undefined: seed.CheckDatabaseURL`.
 
-- [ ] **Step 3: Write `guard.go`**
+- [x] **Step 3: Write `guard.go`**
 
 Parse with `net/url`. Loopback hosts: `127.0.0.1`, `::1`, `localhost` (case-insensitive, strip brackets via `Hostname()`). Empty host or parse error → error naming the raw URL's scheme failure, not the password. Non-loopback with `allowRemote == false` → `fmt.Errorf("refusing to seed non-loopback database %q (set SEED_ALLOW_REMOTE=1)", host)`.
 
-- [ ] **Step 4: Run the guard test to verify it passes**
+- [x] **Step 4: Run the guard test to verify it passes**
 
 ```sh
 cd api && go test ./internal/seed/ -run TestCheckDatabaseURL -v
@@ -526,7 +526,7 @@ cd api && go test ./internal/seed/ -run TestCheckDatabaseURL -v
 
 Expected: PASS, six cases.
 
-- [ ] **Step 5: Wire the subcommand in `main.go`**
+- [x] **Step 5: Wire the subcommand in `main.go`**
 
 Before `config.Load()`:
 
@@ -538,7 +538,7 @@ if len(os.Args) > 1 && os.Args[1] == "seed" {
 
 `runSeed` mirrors `runAdmin`: read `DATABASE_URL` (missing → exit 2), `flag.NewFlagSet("seed", flag.ContinueOnError)` with `-email` (default `seed.DefaultEmail`), `-password`, `-reset`; `allowRemote := os.Getenv("SEED_ALLOW_REMOTE") == "1"`; call `seed.CheckDatabaseURL` (error → stderr, exit 1); password order flag → `SEED_PASSWORD` → `seed.DefaultPassword` when loopback, otherwise exit 1 telling the operator to set `SEED_PASSWORD`; open the pool with `db.Open`; `db.Migrate`; call `seed.Run` with `Out: os.Stdout`; any error → exit 1. Accept `-h`/`--help` by printing the flagset usage and exiting 0.
 
-- [ ] **Step 6: Seed the default cluster twice and compare**
+- [x] **Step 6: Seed the default cluster twice and compare**
 
 ```sh
 cd api
@@ -549,7 +549,7 @@ go run ./cmd/shortie seed
 
 Expected: both runs print the same block, `links 9`, `clicks 113 human, 8 bot`.
 
-- [ ] **Step 7: Verify the guards and reset**
+- [x] **Step 7: Verify the guards and reset**
 
 ```sh
 cd api
@@ -562,7 +562,7 @@ DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie?sslmode=disable' \
 
 Expected: remote exits 1 without connecting; the `SEED_PASSWORD` run prints `password   (from SEED_PASSWORD)`; `--reset` rebuilds and prints the same counts.
 
-- [ ] **Step 8: Prove the empty-cluster path**
+- [x] **Step 8: Prove the empty-cluster path**
 
 ```sh
 infra/scripts/dev.sh reset --yes
@@ -571,7 +571,7 @@ cd api && DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie?sslmode=disa
 
 Expected: seed migrates first, then prints the full block; no `relation "users" does not exist`.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add api/internal/seed/guard.go api/internal/seed/guard_test.go api/cmd/shortie/main.go

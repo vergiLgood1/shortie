@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -20,6 +21,7 @@ import (
 	"github.com/vergiLgood1/shortie/api/internal/janitor"
 	"github.com/vergiLgood1/shortie/api/internal/links"
 	"github.com/vergiLgood1/shortie/api/internal/mailer"
+	"github.com/vergiLgood1/shortie/api/internal/seed"
 	"github.com/vergiLgood1/shortie/api/internal/server"
 )
 
@@ -32,6 +34,9 @@ func main() {
 
 	if len(os.Args) > 1 && os.Args[1] == "admin" {
 		os.Exit(runAdmin(logger, os.Args[2:]))
+	}
+	if len(os.Args) > 1 && os.Args[1] == "seed" {
+		os.Exit(runSeed(logger, os.Args[2:]))
 	}
 
 	cfg, err := config.Load()
@@ -153,5 +158,73 @@ func runAdmin(logger *slog.Logger, args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
+	return 0
+}
+
+// runSeed writes the demo fixture. It reads DATABASE_URL directly, migrates
+// first because a seed can run before the API has ever booted, and refuses a
+// non-loopback database unless SEED_ALLOW_REMOTE=1.
+func runSeed(logger *slog.Logger, args []string) int {
+	fs := flag.NewFlagSet("seed", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+	email := fs.String("email", seed.DefaultEmail, "email address for the demo account")
+	password := fs.String("password", "", "password for the demo account (or set SEED_PASSWORD)")
+	reset := fs.Bool("reset", false, "delete the demo user before seeding")
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return 0
+		}
+		return 2
+	}
+
+	url := os.Getenv("DATABASE_URL")
+	if url == "" {
+		logger.Error("seed failed", "error", "DATABASE_URL is required")
+		return 2
+	}
+
+	loopback, err := seed.CheckDatabaseURL(url, os.Getenv("SEED_ALLOW_REMOTE") == "1")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+
+	pass := *password
+	if pass == "" {
+		pass = os.Getenv("SEED_PASSWORD")
+	}
+	if pass == "" {
+		if !loopback {
+			fmt.Fprintln(os.Stderr, "seed: SEED_PASSWORD is required for a non-loopback database")
+			return 1
+		}
+		pass = seed.DefaultPassword
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+
+	pool, err := db.Open(ctx, url)
+	if err != nil {
+		logger.Error("seed failed", "error", err)
+		return 1
+	}
+	defer pool.Close()
+
+	if err := db.Migrate(ctx, pool); err != nil {
+		logger.Error("seed failed", "error", err)
+		return 1
+	}
+
+	sum, err := seed.Run(ctx, seed.Deps{Pool: pool, Out: os.Stdout}, seed.Options{
+		Email:    *email,
+		Password: pass,
+		Reset:    *reset,
+	})
+	if err != nil {
+		logger.Error("seed failed", "error", err)
+		return 1
+	}
+	logger.Info("seeded", "email", sum.Email, "links", sum.Links, "human_clicks", sum.HumanClicks)
 	return 0
 }

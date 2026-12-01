@@ -75,7 +75,9 @@ export async function getAllLinks(cookie: string | null): Promise<Link[]> {
     const search = new URLSearchParams()
     if (cursor) search.set("cursor", cursor)
     const res = await goFetch(`/api/links?${search.toString()}`, { cookie })
-    if (!res.ok) break
+    // Throwing rather than breaking: an empty array would read as "this user
+    // has no links" and a late failure would silently truncate the list.
+    if (!res.ok) throw new Error("could not load the links")
 
     const body = (await res.json()) as { links: Link[]; next_cursor?: string }
     out.push(...body.links)

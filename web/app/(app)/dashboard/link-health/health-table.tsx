@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ApiClientError, updateLink } from "@/lib/api-client"
+import { rangeLabel } from "@/lib/ranges"
 import type {
   HealthItem,
   HealthReason,
@@ -43,12 +44,6 @@ const reasonLabel: Record<HealthReason, string> = {
   reported: "Reported",
   duplicate: "Duplicate destination",
   no_clicks: "No clicks",
-}
-
-const rangeLabel: Record<OverviewRange, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 3 months",
 }
 
 // Clicks are stored in UTC and the page is rendered on the server, so the

@@ -106,12 +106,12 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 	return out, nil
 }
 
-// fillDayCounts emits one bucket per UTC day in [from, to), zero where the
-// query returned nothing. A range is a duration, not a set of dates: now-7d
-// through now touches eight dates but must read as seven bars, so the bucket
-// count comes from the window and the newest bucket is the day the window ends
-// in, or the day before when `to` is exactly midnight and therefore exclusive.
-// The client draws a continuous axis, and a sparse series would look broken.
+// fillDayCounts emits one bucket per UTC day that the window touches, zero
+// where the query returned nothing. The window is aligned to midnight by the
+// handler, so the buckets cover every click the totals counted: a series whose
+// sum disagreed with the headline would make the chart understate the report.
+// A continuous axis is what the client draws, and a sparse series would leave
+// gaps where the line should sit on the baseline.
 func fillDayCounts(from, to time.Time, rows []sqlcgen.ClicksPerDayRow) []DayCount {
 	counts := make(map[string]int64, len(rows))
 	for _, row := range rows {
@@ -119,19 +119,17 @@ func fillDayCounts(from, to time.Time, rows []sqlcgen.ClicksPerDayRow) []DayCoun
 	}
 
 	const dayLength = 24 * time.Hour
-	span := int(to.UTC().Sub(from.UTC()) / dayLength)
-	if span < 1 {
-		span = 1
-	}
-
 	end := to.UTC()
+	// `to` is exclusive, so an exactly-midnight bound belongs to the day
+	// before it and must not add a trailing empty bucket.
 	if end.Equal(end.Truncate(dayLength)) {
 		end = end.Add(-time.Nanosecond)
 	}
-	day := end.Truncate(dayLength).AddDate(0, 0, -(span - 1))
 
-	out := make([]DayCount, 0, span)
-	for !day.After(end) {
+	day := from.UTC().Truncate(dayLength)
+	last := end.Truncate(dayLength)
+	out := make([]DayCount, 0, int(last.Sub(day)/dayLength)+1)
+	for !day.After(last) {
 		key := day.Format("2006-01-02")
 		out = append(out, DayCount{Day: key, Clicks: counts[key]})
 		day = day.AddDate(0, 0, 1)
@@ -184,8 +182,12 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Align the start to UTC midnight so every click the totals count lands in
+	// a bucket the chart can draw. A bare duration drops the oldest partial
+	// day from the series while still counting it in the headline.
 	to := h.now().UTC()
-	from := to.Add(-window)
+	days := int(window / (24 * time.Hour))
+	from := to.Truncate(24*time.Hour).AddDate(0, 0, -(days - 1))
 	result, err := h.stats.Stats(r.Context(), id, from, to)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal", "could not load stats")

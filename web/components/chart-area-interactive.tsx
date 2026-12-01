@@ -31,6 +31,7 @@ import {
   ToggleGroupItem,
 } from "@/components/ui/toggle-group"
 import type { Overview, OverviewRange } from "@/lib/api-server"
+import { rangeLabel } from "@/lib/ranges"
 
 export const description = "An interactive area chart"
 
@@ -47,12 +48,6 @@ const chartConfig = {
     color: "var(--chart-3)",
   },
 } satisfies ChartConfig
-
-const rangeLabel: Record<OverviewRange, string> = {
-  "90d": "Last 3 months",
-  "30d": "Last 30 days",
-  "7d": "Last 7 days",
-}
 
 // The API sends date-only keys ("2026-11-29"), which Date parses as UTC
 // midnight. Formatting that in the runtime zone would print the previous day

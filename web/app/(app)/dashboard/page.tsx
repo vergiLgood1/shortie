@@ -1,7 +1,7 @@
 import { ChartAreaInteractive } from "@/components/chart-area-interactive"
-import { DataTable } from "@/components/data-table"
 import { DevicePieChart } from "@/components/dashboard/device-pie-chart"
 import { TopLinksBarChart } from "@/components/dashboard/top-links-bar-chart"
+import { DataTable } from "@/components/data-table"
 import { SectionCards } from "@/components/section-cards"
 import { getAllLinks, getOverview, type OverviewRange } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
@@ -31,11 +31,11 @@ export default async function DashboardPage({
       <div className="px-4 lg:px-6">
         <ChartAreaInteractive data={overview.clicks_by_day} range={range} />
       </div>
+      <DataTable links={links} canCreate={user.email_verified} />
       <div className="grid grid-cols-1 gap-4 px-4 lg:grid-cols-2 lg:px-6">
         <DevicePieChart data={overview.device_split} />
         <TopLinksBarChart data={overview.top_links} />
       </div>
-      <DataTable links={links} canCreate={user.email_verified} />
     </>
   )
 }

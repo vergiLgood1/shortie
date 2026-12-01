@@ -12,12 +12,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import type { Link } from "@/lib/api-client"
 import type { OverviewRange } from "@/lib/api-server"
-
-const rangeLabel: Record<OverviewRange, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 3 months",
-}
+import { rangeLabel } from "@/lib/ranges"
 
 function linkLabel(link: Link): string {
   const name = link.title || link.slug

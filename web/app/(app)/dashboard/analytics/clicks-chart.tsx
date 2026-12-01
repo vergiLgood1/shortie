@@ -38,9 +38,11 @@ function dayLabel(value: string) {
 export function ClicksChart({
   data,
   label,
+  total,
 }: {
   data: LinkStats["clicks_by_day"]
   label: string
+  total: number
 }) {
   return (
     <Card className="@container/card">
@@ -51,7 +53,7 @@ export function ClicksChart({
       <CardContent className="px-2 pt-4 sm:px-6 sm:pt-6">
         <div
           role="img"
-          aria-label={`Clicks per day, ${label.toLowerCase()}. ${data.length} days.`}
+          aria-label={`Clicks per day, ${label.toLowerCase()}. ${total} clicks over ${data.length} days.`}
         >
           <ChartContainer
             config={chartConfig}
@@ -63,7 +65,7 @@ export function ClicksChart({
                   <stop
                     offset="5%"
                     stopColor="var(--color-clicks)"
-                    stopOpacity={1.0}
+                    stopOpacity={0.6}
                   />
                   <stop
                     offset="95%"

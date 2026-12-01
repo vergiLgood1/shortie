@@ -70,15 +70,17 @@ error state.
    This reverses the instruction in
    `docs/superpowers/plans/2026-11-28-shortie-web-foundation.md:257`, which is
    annotated as superseded by this spec.
-3. **The window travels with the payload.** `StatsResult` gains `from` and `to`
-   (RFC3339, UTC), and `clicks_by_day` becomes dense: one bucket per UTC day in
-   `[from, to)`, zero where nothing happened. Go fills it with a small
-   `fillDayCounts(from, to, rows)` helper that copies the span rule already in
-   `fillDays` (`api/internal/analytics/overview.go:115`). Reason: the browser
-   cannot know the server's window, and deriving days from `Date.now()` on the
-   client puts the chart and the headline total in different timezones. The
-   Links-table drawer keeps working: it maps `clicks_by_day` into a day-keyed
-   lookup, so dense input is already handled.
+3. **The window travels with the payload and starts at UTC midnight.**
+   `StatsResult` gains `from` and `to` (RFC3339, UTC), and `clicks_by_day`
+   becomes dense: one bucket per UTC day in `[from, to)`, zero where nothing
+   happened. `from` is the midnight that begins the oldest day in the range, and
+   `to` is the moment of the request, so the series always sums to `total`.
+   Reason: a bare `to - window` start is not a day boundary, so the oldest
+   partial day lands in the totals but not in any bucket, and the chart
+   understates the headline. The `from`/`to` pair also spares the browser from
+   deriving dates from its own clock, which would put the chart and the total in
+   different timezones. The Links-table drawer keeps working: it maps
+   `clicks_by_day` into a day-keyed lookup, so dense input is already handled.
 4. **Default link comes from a fallback chain.** With no `link` parameter:
    `overview.top_links[0].id` for the same range, else the first link from
    `getAllLinks` (ordered `created_at DESC`, see `queries/links.sql:26`), else
@@ -170,10 +172,10 @@ placeholder, not a padded state.
 
 | Field | Meaning |
 |---|---|
-| `from`, `to` | window bounds, RFC3339 UTC (new) |
+| `from`, `to` | window bounds, RFC3339 UTC; `from` is always UTC midnight, `to` is the request time (new) |
 | `total` | human clicks in the window |
 | `bots` | bot clicks in the window |
-| `clicks_by_day` | human clicks per UTC day, **dense**: one entry per day in the window |
+| `clicks_by_day` | human clicks per UTC day, **dense**: one entry per day in the window, summing to `total` |
 | `top_referrers` | up to 5, `direct` for no referrer |
 | `countries` | up to 5 ISO-3166 alpha-2 codes, `unknown` for no country |
 | `devices` | up to 5, `mobile`/`desktop`/`tablet`/`unknown` |
@@ -218,12 +220,12 @@ No change is needed in `web/lib/upstream.ts`: the BFF already allows
 range parser is unexported, so every case goes through `NewHandler` with
 `httptest`:
 
-- `?range=90d` returns 200 and a `from` exactly 90 days before `to`.
+- `?range=90d` returns 200 and a `from` that is UTC midnight.
 - A human click inserted at `now-80d` is inside `total` for `90d` and outside it
   for `30d`.
-- `clicks_by_day` has one entry per bucket: 7 for `7d`, 30 for `30d`, 90 for
-  `90d`, consecutive and zero-filled (the span rule in
-  `overview.go:115-146` yields `span` buckets, not `span+1`).
+- `clicks_by_day` has one entry per day: 7 for `7d`, 30 for `30d`, 90 for
+  `90d`, consecutive and zero-filled, and its clicks sum to `total` for every
+  range (a click in the day before the window must not appear in either).
 - `?range=1y` and `?range=garbage` return 400 with the new message.
 
 **Web:** `bun run typecheck`, `bun run lint`, `bun run build`.

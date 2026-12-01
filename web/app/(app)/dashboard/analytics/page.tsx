@@ -18,6 +18,7 @@ import {
 } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
 import { countryName } from "@/lib/countries"
+import { rangeLabel } from "@/lib/ranges"
 import { deviceLabels } from "@/lib/devices"
 
 import { AnalyticsControls } from "./analytics-controls"
@@ -28,20 +29,16 @@ const number = new Intl.NumberFormat("en-US")
 
 const allowedRanges: OverviewRange[] = ["7d", "30d", "90d"]
 
-const rangeLabel: Record<OverviewRange, string> = {
-  "7d": "Last 7 days",
-  "30d": "Last 30 days",
-  "90d": "Last 3 months",
-}
-
 function parseRange(raw: string | undefined): OverviewRange {
   return allowedRanges.includes(raw as OverviewRange) ? (raw as OverviewRange) : "7d"
 }
 
 function parseLinkID(raw: string | undefined): number | null {
-  if (!raw) return null
+  // Number() would accept "0x10", "1e3", and surrounding whitespace, so a
+  // hand-edited URL could quietly point at a different link.
+  if (!raw || !/^[1-9]\d*$/.test(raw)) return null
   const id = Number(raw)
-  return Number.isInteger(id) && id > 0 ? id : null
+  return Number.isSafeInteger(id) ? id : null
 }
 
 export const metadata = { title: "Analytics" }
@@ -95,9 +92,30 @@ function CouldNotLoad() {
         <CardHeader>
           <CardTitle>Could not load the report</CardTitle>
           <CardDescription>
-            The API did not answer for this link. Reload the page to try again.
+            The API did not answer. Reload the page to try again.
           </CardDescription>
         </CardHeader>
+      </Card>
+    </div>
+  )
+}
+
+function LinkNotFound() {
+  return (
+    <div className="px-4 lg:px-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Link not found</CardTitle>
+          <CardDescription>
+            This link does not exist, or it belongs to another account. Pick one
+            from the dashboard.
+          </CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <Button variant="outline" render={<Link href="/dashboard" />}>
+            Back to the overview
+          </Button>
+        </CardFooter>
       </Card>
     </div>
   )
@@ -113,8 +131,9 @@ export default async function AnalyticsPage({
   const range = parseRange(rawRange)
   const cookie = await sessionCookieHeader()
 
-  const links = await getAllLinks(cookie)
+  const links = await getAllLinks(cookie).catch(() => null)
 
+  if (!links) return <CouldNotLoad />
   if (links.length === 0) return <NoLinks />
 
   // A link named in the URL wins, and an id that is not in the owner's list is
@@ -128,7 +147,7 @@ export default async function AnalyticsPage({
 
   if (requested !== null) {
     target = links.find((item) => item.id === requested)
-    if (!target) return <CouldNotLoad />
+    if (!target) return <LinkNotFound />
   } else {
     const overview = await getOverview(range, cookie).catch(() => null)
     const busiest = overview?.top_links[0]?.id
@@ -187,7 +206,11 @@ export default async function AnalyticsPage({
         />
       </div>
 
-      <ClicksChart data={stats.clicks_by_day} label={rangeLabel[range]} />
+      <ClicksChart
+        data={stats.clicks_by_day}
+        label={rangeLabel[range]}
+        total={stats.total}
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <BreakdownPanel

@@ -81,6 +81,14 @@ func TestChangePasswordEndpoint(t *testing.T) {
 		t.Fatalf("short new password code = %q, want invalid_input", code)
 	}
 
+	empty := postJSON(t, h, "/api/auth/password", `{"current_password":"","new_password":"rahasia123456"}`, cookie)
+	if empty.Code != http.StatusBadRequest {
+		t.Fatalf("empty current password = %d, want 400: %s", empty.Code, empty.Body)
+	}
+	if code := errorCode(t, empty); code != "invalid_input" {
+		t.Fatalf("empty current password code = %q, want invalid_input", code)
+	}
+
 	wrong := postJSON(t, h, "/api/auth/password", `{"current_password":"not-it-12345","new_password":"rahasia123456"}`, cookie)
 	if wrong.Code != http.StatusUnauthorized {
 		t.Fatalf("wrong current password = %d, want 401: %s", wrong.Code, wrong.Body)

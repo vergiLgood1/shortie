@@ -123,9 +123,9 @@ func (s *Service) ChangePassword(ctx context.Context, userID int64, currentToken
 	if err != nil {
 		return err
 	}
-	if err := s.q.UpdatePasswordHash(ctx, sqlcgen.UpdatePasswordHashParams{ID: userID, PasswordHash: hash}); err != nil {
-		return fmt.Errorf("auth: update password: %w", err)
-	}
+	// Prune first, write last: if a prune fails the password stays unchanged
+	// and the caller gets an error, rather than a new password with the old
+	// sessions and reset links still live.
 	if err := s.sessions.DeleteOthers(ctx, userID, currentToken); err != nil {
 		return err
 	}
@@ -134,6 +134,9 @@ func (s *Service) ChangePassword(ctx context.Context, userID int64, currentToken
 		Kind:   tokenKindReset,
 	}); err != nil {
 		return fmt.Errorf("auth: drop reset tokens: %w", err)
+	}
+	if err := s.q.UpdatePasswordHash(ctx, sqlcgen.UpdatePasswordHashParams{ID: userID, PasswordHash: hash}); err != nil {
+		return fmt.Errorf("auth: update password: %w", err)
 	}
 	return nil
 }

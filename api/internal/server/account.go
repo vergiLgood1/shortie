@@ -27,6 +27,10 @@ func handleChangePassword(svc *auth.Service) http.HandlerFunc {
 		if !decodeAccountJSON(w, r, &in) {
 			return
 		}
+		if in.CurrentPassword == "" {
+			writeAccountError(w, http.StatusBadRequest, "invalid_input", "the current password is required")
+			return
+		}
 
 		err := svc.ChangePassword(r.Context(), user.ID, sessionToken(r), in.CurrentPassword, in.NewPassword)
 		switch {

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/chart"
 import type { Overview } from "@/lib/api-server"
 
-const deviceLabels: Record<string, string> = {
+export const deviceLabels: Record<string, string> = {
   desktop: "Desktop",
   mobile: "Mobile",
   tablet: "Tablet",

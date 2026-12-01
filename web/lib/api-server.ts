@@ -134,3 +134,24 @@ export async function getLinkHealth(
   if (!res.ok) throw new Error("could not load the link health report")
   return (await res.json()) as LinkHealth
 }
+
+export type LinkStats = {
+  from: string
+  to: string
+  total: number
+  bots: number
+  clicks_by_day: { day: string; clicks: number }[]
+  top_referrers: { name: string; clicks: number }[]
+  countries: { name: string; clicks: number }[]
+  devices: { name: string; clicks: number }[]
+}
+
+export async function getLinkStats(
+  id: number,
+  range: OverviewRange,
+  cookie: string | null,
+): Promise<LinkStats> {
+  const res = await goFetch(`/api/links/${id}/stats?range=${range}`, { cookie })
+  if (!res.ok) throw new Error("could not load the link stats")
+  return (await res.json()) as LinkStats
+}

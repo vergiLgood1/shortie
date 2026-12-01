@@ -62,7 +62,7 @@ export function SiteHeader() {
           </Button>
 
           <Button
-            variant="ghost"
+            variant="secondary"
             size="icon"
             onClick={() => setTheme(dark ? "light" : "dark")}
             aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}

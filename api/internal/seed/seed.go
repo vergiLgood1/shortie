@@ -40,13 +40,15 @@ type Deps struct {
 
 // Summary is the printed result, also what tests assert on.
 type Summary struct {
-	UserID        int64
-	Email         string
-	Links         int
-	LinksActive   int
-	LinksDisabled int
-	HumanClicks   int
-	BotClicks     int
+	UserID         int64
+	Email          string
+	Links          int
+	LinksActive    int
+	LinksDisabled  int
+	HumanClicks    int
+	BotClicks      int
+	Reports        int
+	BlockedDomains int
 }
 
 const (
@@ -72,6 +74,23 @@ RETURNING id`
 	insertClickSQL = `
 INSERT INTO clicks (link_id, clicked_at, referrer_host, country, device_class, is_bot)
 VALUES ($1, $2, $3, $4, $5, $6)`
+
+	insertReportSQL = `
+INSERT INTO link_reports (link_id, reporter_email, reason, created_at)
+SELECT $1, NULL, $2, $3
+WHERE NOT EXISTS (
+  SELECT 1 FROM link_reports WHERE link_id = $1 AND resolved_at IS NULL
+)`
+
+	insertBlockedDomainSQL = `
+INSERT INTO blocked_domains (domain, reason) VALUES ($1, $2)
+ON CONFLICT (domain) DO NOTHING`
+
+	countOpenReportsSQL = `
+SELECT count(*)
+FROM link_reports r
+JOIN links l ON l.id = r.link_id
+WHERE l.user_id = $1 AND r.resolved_at IS NULL`
 )
 
 // Run writes the fixture inside one transaction. Clicks are deleted and
@@ -149,6 +168,12 @@ func Run(ctx context.Context, deps Deps, opts Options) (Summary, error) {
 			}
 		}
 
+		if spec.reportReason != "" {
+			if _, err := tx.Exec(ctx, insertReportSQL, linkID, spec.reportReason, now.AddDate(0, 0, -2)); err != nil {
+				return Summary{}, fmt.Errorf("seed: report %s: %w", spec.slug, err)
+			}
+		}
+
 		sum.Links++
 		if spec.disabled {
 			sum.LinksDisabled++
@@ -157,9 +182,22 @@ func Run(ctx context.Context, deps Deps, opts Options) (Summary, error) {
 		}
 	}
 
+	for _, d := range blockedDomainFixture() {
+		if _, err := tx.Exec(ctx, insertBlockedDomainSQL, d.domain, d.reason); err != nil {
+			return Summary{}, fmt.Errorf("seed: block %s: %w", d.domain, err)
+		}
+		sum.BlockedDomains++
+	}
+
+	if err := tx.QueryRow(ctx, countOpenReportsSQL, userID).Scan(&sum.Reports); err != nil {
+		return Summary{}, fmt.Errorf("seed: count reports: %w", err)
+	}
+
 	if err := tx.Commit(ctx); err != nil {
 		return Summary{}, fmt.Errorf("seed: commit: %w", err)
 	}
+
+	reported, duplicated, silent := fixtureHealthCounts()
 
 	password := opts.Password
 	if password != DefaultPassword {
@@ -170,6 +208,30 @@ func Run(ctx context.Context, deps Deps, opts Options) (Summary, error) {
 	fmt.Fprintf(deps.Out, "  password   %s\n", password)
 	fmt.Fprintf(deps.Out, "  links      %d (%d active, %d disabled)\n", sum.Links, sum.LinksActive, sum.LinksDisabled)
 	fmt.Fprintf(deps.Out, "  clicks     %d human, %d bot\n", sum.HumanClicks, sum.BotClicks)
+	fmt.Fprintf(deps.Out, "  reports    %d open\n", sum.Reports)
+	fmt.Fprintf(deps.Out, "  blocked    %d domains\n", sum.BlockedDomains)
+	fmt.Fprintf(deps.Out, "  health     %d reported, %d duplicate, %d no clicks\n", reported, duplicated, silent)
 
 	return sum, nil
+}
+
+// fixtureHealthCounts mirrors the link-health reasons for the default 7-day
+// range: reported, same destination, and links that never had a human click.
+func fixtureHealthCounts() (reported, duplicated, silent int) {
+	byDestination := map[string]int{}
+	for _, spec := range fixture() {
+		if spec.reportReason != "" {
+			reported++
+		}
+		if spec.human == 0 {
+			silent++
+		}
+		byDestination[spec.destination]++
+	}
+	for _, count := range byDestination {
+		if count > 1 {
+			duplicated += count
+		}
+	}
+	return reported, duplicated, silent
 }

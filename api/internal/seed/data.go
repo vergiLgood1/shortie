@@ -19,6 +19,19 @@ type linkSpec struct {
 	reportReason string
 }
 
+type blockedDomain struct {
+	domain string
+	reason *string
+}
+
+// blockedDomainFixture is global, not owned by the demo user. Insert-only.
+func blockedDomainFixture() []blockedDomain {
+	return []blockedDomain{
+		{domain: "malware.example"},
+		{domain: "phish.example", reason: stringPtr("phishing")},
+	}
+}
+
 func fixture() []linkSpec {
 	return []linkSpec{
 		{slug: "demo-launch", destination: "https://example.com/launch", title: "Product launch", age: 90 * day, human: 46, bots: 4, mobileShare: 0.80},

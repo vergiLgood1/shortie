@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/vergiLgood1/shortie/api/internal/analytics"
 	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
 	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
 	"github.com/vergiLgood1/shortie/api/internal/seed"
@@ -165,5 +166,82 @@ func TestSeedClickTimestamps(t *testing.T) {
 	}
 	if recent < 1 {
 		t.Fatal("demo-launch has no human click in the last 7 days")
+	}
+}
+
+func TestSeedLinkHealthReasons(t *testing.T) {
+	deps, q := newDeps(t, fixedNow)
+	ctx := context.Background()
+	sum, err := seed.Run(ctx, deps, seed.Options{Email: seed.DefaultEmail, Password: seed.DefaultPassword})
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	health, err := analytics.NewLinkHealthService(q).Health(ctx, sum.UserID, fixedNow.AddDate(0, 0, -7), fixedNow)
+	if err != nil {
+		t.Fatalf("Health() error = %v", err)
+	}
+
+	reasons := map[string][]string{}
+	duplicates := map[string][]string{}
+	for _, item := range health.Items {
+		reasons[item.Slug] = item.Reasons
+		duplicates[item.Slug] = item.DuplicateSlugs
+	}
+
+	if !slices.Equal(reasons["demo-docs"], []string{"reported"}) {
+		t.Fatalf("demo-docs reasons = %v, want [reported]", reasons["demo-docs"])
+	}
+	if !slices.Equal(reasons["demo-dup-a"], []string{"duplicate"}) ||
+		!slices.Equal(duplicates["demo-dup-a"], []string{"demo-dup-b"}) {
+		t.Fatalf("demo-dup-a = %v / %v", reasons["demo-dup-a"], duplicates["demo-dup-a"])
+	}
+	if !slices.Equal(reasons["demo-dup-b"], []string{"duplicate"}) ||
+		!slices.Equal(duplicates["demo-dup-b"], []string{"demo-dup-a"}) {
+		t.Fatalf("demo-dup-b = %v / %v", reasons["demo-dup-b"], duplicates["demo-dup-b"])
+	}
+	for _, slug := range []string{"demo-webinar", "demo-old-campaign"} {
+		if !slices.Equal(reasons[slug], []string{"no_clicks"}) {
+			t.Fatalf("%s reasons = %v, want [no_clicks]", slug, reasons[slug])
+		}
+	}
+	if _, ok := reasons["demo-disabled"]; ok {
+		t.Fatal("disabled link appears in link health")
+	}
+	if health.LinksTotal != 9 || health.LinksActive != 8 || health.LinksDisabled != 1 {
+		t.Fatalf("health links = %d/%d/%d, want 9/8/1", health.LinksTotal, health.LinksActive, health.LinksDisabled)
+	}
+	if health.AttentionTotal != 5 {
+		t.Fatalf("AttentionTotal = %d, want 5", health.AttentionTotal)
+	}
+}
+
+func TestSeedDoesNotDuplicateBlockedDomains(t *testing.T) {
+	deps, _ := newDeps(t, fixedNow)
+	ctx := context.Background()
+	opts := seed.Options{Email: seed.DefaultEmail, Password: seed.DefaultPassword}
+	if _, err := seed.Run(ctx, deps, opts); err != nil {
+		t.Fatalf("first Run() error = %v", err)
+	}
+	if _, err := seed.Run(ctx, deps, opts); err != nil {
+		t.Fatalf("second Run() error = %v", err)
+	}
+
+	var count int
+	if err := deps.Pool.QueryRow(ctx,
+		`SELECT count(*) FROM blocked_domains WHERE domain IN ('malware.example','phish.example')`).Scan(&count); err != nil {
+		t.Fatalf("blocked count: %v", err)
+	}
+	if count != 2 {
+		t.Fatalf("blocked domains = %d, want 2", count)
+	}
+
+	var reason string
+	if err := deps.Pool.QueryRow(ctx,
+		`SELECT coalesce(reason,'') FROM blocked_domains WHERE domain = 'phish.example'`).Scan(&reason); err != nil {
+		t.Fatalf("phish reason: %v", err)
+	}
+	if reason != "phishing" {
+		t.Fatalf("phish.example reason = %q, want phishing", reason)
 	}
 }

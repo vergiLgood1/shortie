@@ -353,7 +353,7 @@ git commit -m "feat(seed): add a deterministic demo account fixture"
 - Produces: `seed.Summary.Reports int`, `seed.Summary.BlockedDomains int`.
 - Consumes: `analytics.NewLinkHealthService(q).Health(ctx, userID, from, to)` returning `analytics.LinkHealth` with `Items []HealthItem{Slug, Reasons, DuplicateSlugs}` and the `ReasonReported`/`ReasonDuplicate`/`ReasonNoClicks` constants.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```go
 func TestSeedLinkHealthReasons(t *testing.T) {
@@ -418,7 +418,7 @@ func TestSeedDoesNotDuplicateBlockedDomains(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 ```sh
 cd api && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
@@ -427,7 +427,7 @@ cd api && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?ss
 
 Expected: FAIL, `undefined: seed.Summary.Reports` or an empty reasons map.
 
-- [ ] **Step 3: Implement the extras in `seed.go`**
+- [x] **Step 3: Implement the extras in `seed.go`**
 
 After the links, inside the same transaction:
 
@@ -454,7 +454,7 @@ Set `Summary.Reports` from `SELECT count(*) FROM link_reports r JOIN links l ON 
 
 The `health` line is computed from the fixture, not from a query: links with a `reportReason`, links whose destination repeats, and links with `human == 0`. It describes the default 7-day range only.
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 ```sh
 cd api && gofmt -l ./internal/seed && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
@@ -463,7 +463,7 @@ cd api && gofmt -l ./internal/seed && TEST_DATABASE_URL='postgres://postgres@127
 
 Expected: PASS, five tests.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add api/internal/seed

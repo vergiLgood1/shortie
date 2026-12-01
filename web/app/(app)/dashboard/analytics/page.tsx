@@ -14,10 +14,10 @@ import {
   getAllLinks,
   getLinkStats,
   getOverview,
-  type OverviewRange,
 } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
 import { rangeLabel } from "@/lib/ranges"
+import { resolveRange } from "@/lib/ranges.server"
 
 import { AnalyticsControls } from "./analytics-controls"
 import {
@@ -28,12 +28,6 @@ import {
 import { ClicksChart } from "./clicks-chart"
 
 const number = new Intl.NumberFormat("en-US")
-
-const allowedRanges: OverviewRange[] = ["7d", "30d", "90d"]
-
-function parseRange(raw: string | undefined): OverviewRange {
-  return allowedRanges.includes(raw as OverviewRange) ? (raw as OverviewRange) : "7d"
-}
 
 function parseLinkID(raw: string | undefined): number | null {
   // Number() would accept "0x10", "1e3", and surrounding whitespace, so a
@@ -130,7 +124,7 @@ export default async function AnalyticsPage({
 }) {
   await requireSession()
   const { link: rawLink, range: rawRange } = await searchParams
-  const range = parseRange(rawRange)
+  const range = await resolveRange(rawRange)
   const cookie = await sessionCookieHeader()
 
   const links = await getAllLinks(cookie).catch(() => null)

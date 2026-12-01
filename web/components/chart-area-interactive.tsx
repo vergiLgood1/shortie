@@ -1,10 +1,8 @@
 "use client"
 
-import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 
-import { useIsMobile } from "@/hooks/use-mobile"
 import {
   Card,
   CardAction,
@@ -68,20 +66,6 @@ export function ChartAreaInteractive({
   range: OverviewRange
 }) {
   const router = useRouter()
-  const isMobile = useIsMobile()
-  const wasMobile = React.useRef(false)
-
-  // The range lives in the URL. The template reset it to 7d when the viewport
-  // crossed the mobile breakpoint; navigating from an effect keeps that
-  // behaviour without a side effect during render. A range the user picks
-  // explicitly afterwards is left alone, because the transition flag is only
-  // set on the crossing.
-  React.useEffect(() => {
-    if (isMobile && !wasMobile.current && range !== "7d") {
-      router.push("/dashboard?range=7d", { scroll: false })
-    }
-    wasMobile.current = isMobile
-  }, [isMobile, range, router])
 
   function selectRange(next: string | null) {
     if (next && next !== range) {

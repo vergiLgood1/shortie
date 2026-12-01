@@ -3,14 +3,9 @@ import { DevicePieChart } from "@/components/dashboard/device-pie-chart"
 import { TopLinksBarChart } from "@/components/dashboard/top-links-bar-chart"
 import { DataTable } from "@/components/data-table"
 import { SectionCards } from "@/components/section-cards"
-import { getAllLinks, getOverview, type OverviewRange } from "@/lib/api-server"
+import { getAllLinks, getOverview } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
-
-const allowedRanges: OverviewRange[] = ["7d", "30d", "90d"]
-
-function parseRange(raw: string | undefined): OverviewRange {
-  return allowedRanges.includes(raw as OverviewRange) ? (raw as OverviewRange) : "7d"
-}
+import { resolveRange } from "@/lib/ranges.server"
 
 export default async function DashboardPage({
   searchParams,
@@ -19,7 +14,7 @@ export default async function DashboardPage({
 }) {
   const user = await requireSession()
   const { range: raw } = await searchParams
-  const range = parseRange(raw)
+  const range = await resolveRange(raw)
   const cookie = await sessionCookieHeader()
   const overview = await getOverview(range, cookie)
 

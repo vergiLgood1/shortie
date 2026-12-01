@@ -35,7 +35,11 @@ export async function goFetch(path: string, init: GoFetchInit = {}): Promise<Res
   })
 }
 
-export type OverviewRange = "7d" | "30d" | "90d"
+import type { Range } from "./ranges"
+
+// The range names live in lib/ranges.ts so the selector, the parser, and the
+// API types cannot drift.
+export type OverviewRange = Range
 
 export type Overview = {
   range: OverviewRange

@@ -44,7 +44,7 @@
 - Produces env defaults: `SHORTIE_PGDATA=${HOME}/.local/share/shortie-pg`, `SHORTIE_PGPORT=55432`.
 - Produces URL shape later tasks use: `postgres://postgres@127.0.0.1:55432/shortie?sslmode=disable`.
 
-- [ ] **Step 1: Write the script**
+- [x] **Step 1: Write the script**
 
 `set -euo pipefail`. Resolve `ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"`. Then:
 
@@ -58,7 +58,7 @@
 | `psql` | `psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d "${1:-shortie}"` |
 | anything else | print the usage table, exit 2 |
 
-- [ ] **Step 2: Make it executable and start a fresh cluster**
+- [x] **Step 2: Make it executable and start a fresh cluster**
 
 ```sh
 chmod +x infra/scripts/dev.sh
@@ -68,7 +68,7 @@ SHORTIE_PGDATA=/tmp/opencode/shortie-pg-test infra/scripts/dev.sh status
 
 Expected: `up` prints both URLs, `status` exits 0.
 
-- [ ] **Step 3: Prove the second `up` is a no-op**
+- [x] **Step 3: Prove the second `up` is a no-op**
 
 ```sh
 SHORTIE_PGDATA=/tmp/opencode/shortie-pg-test infra/scripts/dev.sh up
@@ -77,7 +77,7 @@ psql -h 127.0.0.1 -p 55432 -U postgres -tAc "SELECT count(*) FROM pg_database WH
 
 Expected: prints the URLs again, count `2`.
 
-- [ ] **Step 4: Prove reset destroys and rebuilds**
+- [x] **Step 4: Prove reset destroys and rebuilds**
 
 ```sh
 SHORTIE_PGDATA=/tmp/opencode/shortie-pg-test infra/scripts/dev.sh reset
@@ -87,7 +87,7 @@ SHORTIE_PGDATA=/tmp/opencode/shortie-pg-test infra/scripts/dev.sh status
 
 Expected: first `reset` exits 2 with usage; second exits 0; `status` exits 0.
 
-- [ ] **Step 5: Stop the throwaway cluster and start the default one**
+- [x] **Step 5: Stop the throwaway cluster and start the default one**
 
 ```sh
 SHORTIE_PGDATA=/tmp/opencode/shortie-pg-test infra/scripts/dev.sh stop
@@ -96,7 +96,7 @@ infra/scripts/dev.sh up
 
 Expected: default cluster at `$HOME/.local/share/shortie-pg` on 55432, both URLs printed.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add infra/scripts/dev.sh

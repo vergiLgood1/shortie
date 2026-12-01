@@ -48,7 +48,7 @@ const navSecondary = [
   },
   {
     title: "Get Help",
-    url: "#",
+    url: "/dashboard/get-help",
     icon: <CircleHelpIcon />,
   },
   {

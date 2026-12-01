@@ -35,8 +35,12 @@ type NamedCount struct {
 	Clicks int64  `json:"clicks"`
 }
 
-// StatsResult is everything the dashboard prints for one link.
+// StatsResult is everything the dashboard prints for one link. From and To are
+// the window the numbers cover, so a client never has to guess the boundaries
+// from its own clock.
 type StatsResult struct {
+	From         time.Time    `json:"from"`
+	To           time.Time    `json:"to"`
 	Total        int64        `json:"total"`
 	Bots         int64        `json:"bots"`
 	ClicksByDay  []DayCount   `json:"clicks_by_day"`
@@ -80,6 +84,8 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 	}
 
 	out := StatsResult{
+		From:         from.UTC(),
+		To:           to.UTC(),
 		Total:        totals.Total,
 		Bots:         totals.Bots,
 		ClicksByDay:  make([]DayCount, 0, len(perDay)),
@@ -87,9 +93,7 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 		Countries:    make([]NamedCount, 0, len(countries)),
 		Devices:      make([]NamedCount, 0, len(devices)),
 	}
-	for _, row := range perDay {
-		out.ClicksByDay = append(out.ClicksByDay, DayCount{Day: row.Day, Clicks: row.Clicks})
-	}
+	out.ClicksByDay = fillDayCounts(from, to, perDay)
 	for _, row := range referrers {
 		out.TopReferrers = append(out.TopReferrers, NamedCount{Name: row.Name, Clicks: row.Clicks})
 	}
@@ -100,6 +104,39 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 		out.Devices = append(out.Devices, NamedCount{Name: row.Name, Clicks: row.Clicks})
 	}
 	return out, nil
+}
+
+// fillDayCounts emits one bucket per UTC day in [from, to), zero where the
+// query returned nothing. A range is a duration, not a set of dates: now-7d
+// through now touches eight dates but must read as seven bars, so the bucket
+// count comes from the window and the newest bucket is the day the window ends
+// in, or the day before when `to` is exactly midnight and therefore exclusive.
+// The client draws a continuous axis, and a sparse series would look broken.
+func fillDayCounts(from, to time.Time, rows []sqlcgen.ClicksPerDayRow) []DayCount {
+	counts := make(map[string]int64, len(rows))
+	for _, row := range rows {
+		counts[row.Day] = row.Clicks
+	}
+
+	const dayLength = 24 * time.Hour
+	span := int(to.UTC().Sub(from.UTC()) / dayLength)
+	if span < 1 {
+		span = 1
+	}
+
+	end := to.UTC()
+	if end.Equal(end.Truncate(dayLength)) {
+		end = end.Add(-time.Nanosecond)
+	}
+	day := end.Truncate(dayLength).AddDate(0, 0, -(span - 1))
+
+	out := make([]DayCount, 0, span)
+	for !day.After(end) {
+		key := day.Format("2006-01-02")
+		out = append(out, DayCount{Day: key, Clicks: counts[key]})
+		day = day.AddDate(0, 0, 1)
+	}
+	return out
 }
 
 // OwnerResolver reports which user owns a link so the stats endpoint can
@@ -143,7 +180,7 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 
 	window, err := parseRange(r.URL.Query().Get("range"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_range", "range must be 7d or 30d")
+		writeError(w, http.StatusBadRequest, "invalid_range", "range must be 7d, 30d or 90d")
 		return
 	}
 
@@ -163,6 +200,8 @@ func parseRange(raw string) (time.Duration, error) {
 		return 7 * 24 * time.Hour, nil
 	case "30d":
 		return 30 * 24 * time.Hour, nil
+	case "90d":
+		return 90 * 24 * time.Hour, nil
 	default:
 		return 0, errors.New("analytics: unknown range")
 	}

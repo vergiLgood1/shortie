@@ -254,7 +254,7 @@ Expected: FAIL, `undefined: analytics.NewOverviewHandler`.
 
 - [ ] **Step 4: Implement the handler**
 
-Add `parseOverviewRange(raw string) (OverviewRange, error)` returning the canonical label (`"7d"`, `"30d"`, `"90d"`) and its `time.Duration`, defaulting to `7d`. Do **not** extend the existing `parseRange`: that one also serves `/api/links/{id}/stats`, which stays at 7d and 30d.
+Add `parseOverviewRange(raw string) (OverviewRange, error)` returning the canonical label (`"7d"`, `"30d"`, `"90d"`) and its `time.Duration`, defaulting to `7d`. Do **not** extend the existing `parseRange`: that one also serves `/api/links/{id}/stats`, which stays at 7d and 30d. (Superseded 2026-12-01: the per-link stats endpoint now accepts 90d too; see `docs/superpowers/specs/2026-12-01-per-link-analytics-design.md`.)
 
 On success write `200` with the overview struct plus `recent_links` from `linkStore.List(ctx, user.ID, nil, nil, "", 5)` mapped through `links.Payload`. Set `ov.Range` to the canonical label and format `From` / `To` as RFC3339 in UTC; the service does not know the label. Reuse the package's existing `writeJSON` and `writeError`.
 

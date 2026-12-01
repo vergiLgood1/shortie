@@ -72,8 +72,9 @@ func (h *overviewHandler) get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, overviewResponse{Overview: ov, RecentLinks: out})
 }
 
-// parseOverviewRange is separate from parseRange because the per-link stats
-// endpoint deliberately stays at 7d and 30d.
+// parseOverviewRange is separate from parseRange because this one returns the
+// canonical label as well as the duration. Both parsers accept the same three
+// windows: 7d, 30d and 90d.
 func parseOverviewRange(raw string) (string, time.Duration, error) {
 	switch raw {
 	case "", overviewDefaultRange:

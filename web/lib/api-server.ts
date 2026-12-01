@@ -75,7 +75,9 @@ export async function getAllLinks(cookie: string | null): Promise<Link[]> {
     const search = new URLSearchParams()
     if (cursor) search.set("cursor", cursor)
     const res = await goFetch(`/api/links?${search.toString()}`, { cookie })
-    if (!res.ok) break
+    // Throwing rather than breaking: an empty array would read as "this user
+    // has no links" and a late failure would silently truncate the list.
+    if (!res.ok) throw new Error("could not load the links")
 
     const body = (await res.json()) as { links: Link[]; next_cursor?: string }
     out.push(...body.links)
@@ -133,4 +135,25 @@ export async function getLinkHealth(
   const res = await goFetch(`/api/link-health?range=${range}`, { cookie })
   if (!res.ok) throw new Error("could not load the link health report")
   return (await res.json()) as LinkHealth
+}
+
+export type LinkStats = {
+  from: string
+  to: string
+  total: number
+  bots: number
+  clicks_by_day: { day: string; clicks: number }[]
+  top_referrers: { name: string; clicks: number }[]
+  countries: { name: string; clicks: number }[]
+  devices: { name: string; clicks: number }[]
+}
+
+export async function getLinkStats(
+  id: number,
+  range: OverviewRange,
+  cookie: string | null,
+): Promise<LinkStats> {
+  const res = await goFetch(`/api/links/${id}/stats?range=${range}`, { cookie })
+  if (!res.ok) throw new Error("could not load the link stats")
+  return (await res.json()) as LinkStats
 }

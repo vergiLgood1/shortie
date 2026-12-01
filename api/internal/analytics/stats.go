@@ -35,8 +35,12 @@ type NamedCount struct {
 	Clicks int64  `json:"clicks"`
 }
 
-// StatsResult is everything the dashboard prints for one link.
+// StatsResult is everything the dashboard prints for one link. From and To are
+// the window the numbers cover, so a client never has to guess the boundaries
+// from its own clock.
 type StatsResult struct {
+	From         time.Time    `json:"from"`
+	To           time.Time    `json:"to"`
 	Total        int64        `json:"total"`
 	Bots         int64        `json:"bots"`
 	ClicksByDay  []DayCount   `json:"clicks_by_day"`
@@ -80,6 +84,8 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 	}
 
 	out := StatsResult{
+		From:         from.UTC(),
+		To:           to.UTC(),
 		Total:        totals.Total,
 		Bots:         totals.Bots,
 		ClicksByDay:  make([]DayCount, 0, len(perDay)),
@@ -87,9 +93,7 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 		Countries:    make([]NamedCount, 0, len(countries)),
 		Devices:      make([]NamedCount, 0, len(devices)),
 	}
-	for _, row := range perDay {
-		out.ClicksByDay = append(out.ClicksByDay, DayCount{Day: row.Day, Clicks: row.Clicks})
-	}
+	out.ClicksByDay = fillDayCounts(from, to, perDay)
 	for _, row := range referrers {
 		out.TopReferrers = append(out.TopReferrers, NamedCount{Name: row.Name, Clicks: row.Clicks})
 	}
@@ -100,6 +104,37 @@ func (s *StatsService) Stats(ctx context.Context, linkID int64, from, to time.Ti
 		out.Devices = append(out.Devices, NamedCount{Name: row.Name, Clicks: row.Clicks})
 	}
 	return out, nil
+}
+
+// fillDayCounts emits one bucket per UTC day that the window touches, zero
+// where the query returned nothing. The window is aligned to midnight by the
+// handler, so the buckets cover every click the totals counted: a series whose
+// sum disagreed with the headline would make the chart understate the report.
+// A continuous axis is what the client draws, and a sparse series would leave
+// gaps where the line should sit on the baseline.
+func fillDayCounts(from, to time.Time, rows []sqlcgen.ClicksPerDayRow) []DayCount {
+	counts := make(map[string]int64, len(rows))
+	for _, row := range rows {
+		counts[row.Day] = row.Clicks
+	}
+
+	const dayLength = 24 * time.Hour
+	end := to.UTC()
+	// `to` is exclusive, so an exactly-midnight bound belongs to the day
+	// before it and must not add a trailing empty bucket.
+	if end.Equal(end.Truncate(dayLength)) {
+		end = end.Add(-time.Nanosecond)
+	}
+
+	day := from.UTC().Truncate(dayLength)
+	last := end.Truncate(dayLength)
+	out := make([]DayCount, 0, int(last.Sub(day)/dayLength)+1)
+	for !day.After(last) {
+		key := day.Format("2006-01-02")
+		out = append(out, DayCount{Day: key, Clicks: counts[key]})
+		day = day.AddDate(0, 0, 1)
+	}
+	return out
 }
 
 // OwnerResolver reports which user owns a link so the stats endpoint can
@@ -143,12 +178,16 @@ func (h *handler) get(w http.ResponseWriter, r *http.Request) {
 
 	window, err := parseRange(r.URL.Query().Get("range"))
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "invalid_range", "range must be 7d or 30d")
+		writeError(w, http.StatusBadRequest, "invalid_range", "range must be 7d, 30d or 90d")
 		return
 	}
 
+	// Align the start to UTC midnight so every click the totals count lands in
+	// a bucket the chart can draw. A bare duration drops the oldest partial
+	// day from the series while still counting it in the headline.
 	to := h.now().UTC()
-	from := to.Add(-window)
+	days := int(window / (24 * time.Hour))
+	from := to.Truncate(24*time.Hour).AddDate(0, 0, -(days - 1))
 	result, err := h.stats.Stats(r.Context(), id, from, to)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal", "could not load stats")
@@ -163,6 +202,8 @@ func parseRange(raw string) (time.Duration, error) {
 		return 7 * 24 * time.Hour, nil
 	case "30d":
 		return 30 * 24 * time.Hour, nil
+	case "90d":
+		return 90 * 24 * time.Hour, nil
 	default:
 		return 0, errors.New("analytics: unknown range")
 	}

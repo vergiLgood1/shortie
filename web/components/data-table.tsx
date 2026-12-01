@@ -802,9 +802,10 @@ function dayLabel(value: string) {
   })
 }
 
-// The stats endpoint only returns days that saw a click. A one-point chart
-// draws a single dot, which reads as broken, so the drawer fills the window
-// with zero days and lets the area rise from the baseline.
+// The stats endpoint returns one bucket per day already, but the drawer also
+// draws windows the endpoint may not have filled, and a one-point chart reads
+// as broken. This pads the window with zero days so the area rises from the
+// baseline either way.
 function fillDays(points: DayPoint[], count: number): DayPoint[] {
   const byDay = new Map(points.map((point) => [point.day, point.clicks]))
   const now = new Date()

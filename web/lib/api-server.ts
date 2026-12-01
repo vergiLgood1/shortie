@@ -71,12 +71,13 @@ export async function getOverview(
 // them. Follow the cursor to the end, with a page ceiling so a bad cursor
 // cannot loop forever (40 pages is 2000 links).
 const LINK_PAGE_LIMIT = 40
-export async function getAllLinks(cookie: string | null): Promise<Link[]> {
+export async function getAllLinks(cookie: string | null, q = ""): Promise<Link[]> {
   const out: Link[] = []
   let cursor = ""
 
   for (let page = 0; page < LINK_PAGE_LIMIT; page++) {
     const search = new URLSearchParams()
+    if (q) search.set("q", q)
     if (cursor) search.set("cursor", cursor)
     const res = await goFetch(`/api/links?${search.toString()}`, { cookie })
     // Throwing rather than breaking: an empty array would read as "this user

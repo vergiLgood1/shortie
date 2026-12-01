@@ -1,8 +1,8 @@
 import { Suspense } from "react"
 
-import { LinkTable } from "@/components/links/link-table"
-import type { LinksPage } from "@/lib/api-client"
-import { goFetch } from "@/lib/api-server"
+import { LinksTable } from "@/components/links/links-table"
+import type { Link } from "@/lib/api-client"
+import { getAllLinks } from "@/lib/api-server"
 import { requireSession, sessionCookieHeader } from "@/lib/session"
 
 export default async function LinksPage({
@@ -13,28 +13,22 @@ export default async function LinksPage({
   const user = await requireSession()
   const { q } = await searchParams
   const cookie = await sessionCookieHeader()
+  const query = (q ?? "").trim()
 
-  const search = q ? `?q=${encodeURIComponent(q)}` : ""
-  const res = await goFetch(`/api/links${search}`, { cookie })
-  const initial: LinksPage = res.ok ? await res.json() : { links: [], next_cursor: "" }
-
-  // The table keeps its own copy of the rows so "Load more" can append. After a
-  // create, edit, or delete calls router.refresh(), a new key remounts it with
-  // the server's fresh rows instead of leaving stale state on screen.
-  const signature = [
-    initial.links.map((link) => `${link.id}:${link.updated_at}:${link.click_count}`).join(","),
-    initial.next_cursor,
-    res.ok ? "ok" : "failed",
-  ].join("|")
+  // The dashboard table is the one table. It pages on the client, so the search
+  // result has to arrive whole: follow the cursor instead of handing it the
+  // first page and letting "Page 1 of 1" hide the rest.
+  let links: Link[] = []
+  let failed = false
+  try {
+    links = await getAllLinks(cookie, query)
+  } catch {
+    failed = true
+  }
 
   return (
     <Suspense fallback={null}>
-      <LinkTable
-        key={signature}
-        initial={initial}
-        failed={!res.ok}
-        canCreate={user.email_verified}
-      />
+      <LinksTable links={links} canCreate={user.email_verified} failed={failed} />
     </Suspense>
   )
 }

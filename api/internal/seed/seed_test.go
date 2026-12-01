@@ -1,0 +1,169 @@
+package seed_test
+
+import (
+	"bytes"
+	"context"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/vergiLgood1/shortie/api/internal/db/dbtest"
+	"github.com/vergiLgood1/shortie/api/internal/db/sqlcgen"
+	"github.com/vergiLgood1/shortie/api/internal/seed"
+)
+
+var fixedNow = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+func newDeps(t *testing.T, now time.Time) (seed.Deps, *sqlcgen.Queries) {
+	t.Helper()
+	pool, q := dbtest.Setup(t)
+	return seed.Deps{
+		Pool: pool,
+		Out:  &bytes.Buffer{},
+		Now:  func() time.Time { return now },
+	}, q
+}
+
+func TestSeedCreatesDemoAccount(t *testing.T) {
+	deps, _ := newDeps(t, fixedNow)
+	out := deps.Out.(*bytes.Buffer)
+	ctx := context.Background()
+
+	sum, err := seed.Run(ctx, deps, seed.Options{
+		Email: seed.DefaultEmail, Password: seed.DefaultPassword,
+	})
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	var verified *time.Time
+	if err := deps.Pool.QueryRow(ctx,
+		`SELECT email_verified_at FROM users WHERE id = $1`, sum.UserID).Scan(&verified); err != nil {
+		t.Fatalf("read user: %v", err)
+	}
+	if verified == nil {
+		t.Fatal("demo user is not verified")
+	}
+	if sum.Links != 9 || sum.LinksActive != 8 || sum.LinksDisabled != 1 {
+		t.Fatalf("links = %d/%d/%d, want 9/8/1", sum.Links, sum.LinksActive, sum.LinksDisabled)
+	}
+	if sum.HumanClicks != 113 || sum.BotClicks != 8 {
+		t.Fatalf("clicks = %d human / %d bot, want 113/8", sum.HumanClicks, sum.BotClicks)
+	}
+	if !strings.Contains(out.String(), seed.DefaultEmail) {
+		t.Fatalf("output does not name the account: %q", out.String())
+	}
+
+	rows, err := deps.Pool.Query(ctx,
+		`SELECT l.slug, l.click_count, count(c.id)
+		   FROM links l LEFT JOIN clicks c ON c.link_id = l.id
+		  WHERE l.user_id = $1 GROUP BY l.id, l.slug, l.click_count`, sum.UserID)
+	if err != nil {
+		t.Fatalf("read counts: %v", err)
+	}
+	defer rows.Close()
+	seen := 0
+	for rows.Next() {
+		var slug string
+		var stored, actual int64
+		if err := rows.Scan(&slug, &stored, &actual); err != nil {
+			t.Fatalf("scan: %v", err)
+		}
+		if stored != actual {
+			t.Errorf("%s: click_count = %d, click rows = %d", slug, stored, actual)
+		}
+		seen++
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("rows: %v", err)
+	}
+	if seen != 9 {
+		t.Fatalf("links in database = %d, want 9", seen)
+	}
+}
+
+func TestSeedIsIdempotent(t *testing.T) {
+	deps, _ := newDeps(t, fixedNow)
+	ctx := context.Background()
+	opts := seed.Options{Email: seed.DefaultEmail, Password: seed.DefaultPassword}
+
+	first, err := seed.Run(ctx, deps, opts)
+	if err != nil {
+		t.Fatalf("first Run() error = %v", err)
+	}
+	checksum1, ids1 := snapshot(t, deps.Pool, first.UserID)
+
+	second, err := seed.Run(ctx, deps, opts)
+	if err != nil {
+		t.Fatalf("second Run() error = %v", err)
+	}
+	checksum2, ids2 := snapshot(t, deps.Pool, second.UserID)
+
+	if first != second {
+		t.Fatalf("summary changed: %+v then %+v", first, second)
+	}
+	if checksum1 != checksum2 {
+		t.Fatal("click rows changed between runs")
+	}
+	if !slices.Equal(ids1, ids2) {
+		t.Fatalf("link ids changed: %v then %v", ids1, ids2)
+	}
+}
+
+// snapshot returns a checksum of every click row and the link ids in slug order.
+func snapshot(t *testing.T, pool *pgxpool.Pool, userID int64) (string, []int64) {
+	t.Helper()
+	ctx := context.Background()
+	var checksum string
+	if err := pool.QueryRow(ctx, `SELECT coalesce(md5(string_agg(
+		link_id::text || '|' || clicked_at::text || '|' ||
+		coalesce(referrer_host,'') || '|' || coalesce(country,'') || '|' ||
+		device_class || '|' || is_bot::text, ',' ORDER BY link_id, clicked_at, referrer_host, country, device_class, is_bot)), '') FROM clicks`).Scan(&checksum); err != nil {
+		t.Fatalf("checksum: %v", err)
+	}
+	var ids []int64
+	if err := pool.QueryRow(ctx, `SELECT array_agg(id ORDER BY slug) FROM links WHERE user_id = $1`, userID).Scan(&ids); err != nil {
+		t.Fatalf("link ids: %v", err)
+	}
+	return checksum, ids
+}
+
+func TestSeedClickTimestamps(t *testing.T) {
+	deps, _ := newDeps(t, fixedNow)
+	ctx := context.Background()
+	sum, err := seed.Run(ctx, deps, seed.Options{Email: seed.DefaultEmail, Password: seed.DefaultPassword})
+	if err != nil {
+		t.Fatalf("Run() error = %v", err)
+	}
+
+	var future int
+	if err := deps.Pool.QueryRow(ctx, `SELECT count(*) FROM clicks WHERE clicked_at > $1`, fixedNow).Scan(&future); err != nil {
+		t.Fatalf("future count: %v", err)
+	}
+	if future != 0 {
+		t.Fatalf("clicks after now = %d, want 0", future)
+	}
+
+	var before int
+	if err := deps.Pool.QueryRow(ctx,
+		`SELECT count(*) FROM clicks c JOIN links l ON l.id = c.link_id WHERE c.clicked_at < l.created_at`).Scan(&before); err != nil {
+		t.Fatalf("before-creation count: %v", err)
+	}
+	if before != 0 {
+		t.Fatalf("clicks before the link existed = %d, want 0", before)
+	}
+
+	var recent int
+	if err := deps.Pool.QueryRow(ctx,
+		`SELECT count(*) FROM clicks c JOIN links l ON l.id = c.link_id
+		  WHERE l.user_id = $1 AND l.slug = 'demo-launch' AND c.is_bot = false AND c.clicked_at >= $2`,
+		sum.UserID, fixedNow.AddDate(0, 0, -7)).Scan(&recent); err != nil {
+		t.Fatalf("recent count: %v", err)
+	}
+	if recent < 1 {
+		t.Fatal("demo-launch has no human click in the last 7 days")
+	}
+}

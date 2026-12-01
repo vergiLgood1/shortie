@@ -120,7 +120,7 @@ git commit -m "feat(dev): add a persistent local Postgres script"
 - Produces: `seed.Run(ctx context.Context, deps Deps, opts Options) (Summary, error)`.
 - Internal: `type linkSpec struct { slug, destination, title string; age time.Duration; human, bots int; mobileShare float64; disabled bool; reportReason string }`, `func fixture() []linkSpec`, `type click struct { At time.Time; ReferrerHost *string; Country *string; DeviceClass string; IsBot bool }`, `func clicksFor(spec linkSpec, now time.Time, rng *rand.Rand) []click`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `newDeps` calls `dbtest.Setup(t)` and returns `(seed.Deps{Pool: pool, Out: &bytes.Buffer{}, Now: func() time.Time { return now }}, q)`. `fixedNow = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)`.
 
@@ -238,7 +238,7 @@ func TestSeedClickTimestamps(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 ```sh
 cd api && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
@@ -247,7 +247,7 @@ cd api && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?ss
 
 Expected: FAIL, `undefined: seed.Run` / package does not exist.
 
-- [ ] **Step 3: Write `data.go`**
+- [x] **Step 3: Write `data.go`**
 
 `fixture()` returns exactly these rows, in this order:
 
@@ -273,7 +273,7 @@ Expected: FAIL, `undefined: seed.Run` / package does not exist.
 - Human country/referrer: weighted pick from `US .40, DE .20, ID .25, GB .15` and `google.com .40, x.com .20, news.ycombinator.com .15, direct .25` (direct → `nil`).
 - Bot row: `ReferrerHost = "crawler"`, `Country = nil`, `DeviceClass = ""`, `IsBot = true`.
 
-- [ ] **Step 4: Write `seed.go`**
+- [x] **Step 4: Write `seed.go`**
 
 `Run` resolves defaults (`Email` empty → `DefaultEmail`, `Now` nil → `time.Now`), then:
 
@@ -324,7 +324,7 @@ demo account ready
 
 Print the password value only when it equals `DefaultPassword`; otherwise print `(from SEED_PASSWORD)`.
 
-- [ ] **Step 5: Run the tests to verify they pass**
+- [x] **Step 5: Run the tests to verify they pass**
 
 ```sh
 cd api && gofmt -l ./internal/seed && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
@@ -333,7 +333,7 @@ cd api && gofmt -l ./internal/seed && TEST_DATABASE_URL='postgres://postgres@127
 
 Expected: PASS, `gofmt` prints nothing.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add api/internal/seed

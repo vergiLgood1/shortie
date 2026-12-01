@@ -245,3 +245,76 @@ func TestSeedDoesNotDuplicateBlockedDomains(t *testing.T) {
 		t.Fatalf("phish.example reason = %q, want phishing", reason)
 	}
 }
+
+func TestSeedRefusesForeignSlug(t *testing.T) {
+	deps, _ := newDeps(t, fixedNow)
+	ctx := context.Background()
+
+	var otherID int64
+	if err := deps.Pool.QueryRow(ctx,
+		`INSERT INTO users (email, password_hash) VALUES ('other@shortie.test', 'x') RETURNING id`).Scan(&otherID); err != nil {
+		t.Fatalf("create other user: %v", err)
+	}
+	if _, err := deps.Pool.Exec(ctx,
+		`INSERT INTO links (user_id, slug, destination) VALUES ($1, 'demo-launch', 'https://other.test/keep')`, otherID); err != nil {
+		t.Fatalf("create foreign link: %v", err)
+	}
+
+	_, err := seed.Run(ctx, deps, seed.Options{Email: seed.DefaultEmail, Password: seed.DefaultPassword})
+	if err == nil {
+		t.Fatal("Run() accepted a slug owned by another user")
+	}
+
+	var destination string
+	if err := deps.Pool.QueryRow(ctx, `SELECT destination FROM links WHERE slug = 'demo-launch'`).Scan(&destination); err != nil {
+		t.Fatalf("read foreign link: %v", err)
+	}
+	if destination != "https://other.test/keep" {
+		t.Fatalf("foreign link changed to %q", destination)
+	}
+}
+
+func TestSeedResetRebuilds(t *testing.T) {
+	deps, _ := newDeps(t, fixedNow)
+	ctx := context.Background()
+	opts := seed.Options{Email: seed.DefaultEmail, Password: seed.DefaultPassword}
+
+	first, err := seed.Run(ctx, deps, opts)
+	if err != nil {
+		t.Fatalf("first Run() error = %v", err)
+	}
+	if first.Reports != 1 || first.BlockedDomains != 2 {
+		t.Fatalf("reports/blocked = %d/%d, want 1/2", first.Reports, first.BlockedDomains)
+	}
+
+	if _, err := deps.Pool.Exec(ctx, `UPDATE link_reports SET resolved_at = now()`); err != nil {
+		t.Fatalf("resolve report: %v", err)
+	}
+	if _, err := deps.Pool.Exec(ctx, `DELETE FROM links WHERE user_id = $1 AND slug = 'demo-pricing'`, first.UserID); err != nil {
+		t.Fatalf("delete link: %v", err)
+	}
+
+	opts.Reset = true
+	second, err := seed.Run(ctx, deps, opts)
+	if err != nil {
+		t.Fatalf("reset Run() error = %v", err)
+	}
+	if second.Links != 9 || second.Reports != 1 || second.BlockedDomains != 2 {
+		t.Fatalf("after reset: links=%d reports=%d blocked=%d, want 9/1/2",
+			second.Links, second.Reports, second.BlockedDomains)
+	}
+
+	var users, links, open int
+	if err := deps.Pool.QueryRow(ctx, `SELECT count(*) FROM users`).Scan(&users); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if err := deps.Pool.QueryRow(ctx, `SELECT count(*) FROM links WHERE user_id = $1`, second.UserID).Scan(&links); err != nil {
+		t.Fatalf("count links: %v", err)
+	}
+	if err := deps.Pool.QueryRow(ctx, `SELECT count(*) FROM link_reports WHERE resolved_at IS NULL`).Scan(&open); err != nil {
+		t.Fatalf("count reports: %v", err)
+	}
+	if users != 1 || links != 9 || open != 1 {
+		t.Fatalf("users/links/open = %d/%d/%d, want 1/9/1", users, links, open)
+	}
+}

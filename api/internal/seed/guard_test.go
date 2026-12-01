@@ -20,6 +20,7 @@ func TestCheckDatabaseURL(t *testing.T) {
 		{"remote refused", "postgres://user:pw@db.example.com:5432/shortie", false, false, true},
 		{"remote allowed", "postgres://user:pw@db.example.com:5432/shortie", true, false, false},
 		{"not a url", "://bad", false, false, true},
+		{"query host override", "postgres://postgres@127.0.0.1:55432/shortie?host=db.example.com", false, false, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

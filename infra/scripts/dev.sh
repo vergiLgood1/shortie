@@ -48,8 +48,28 @@ cluster_running() {
   pg_ctl -D "$PGDATA" status >/dev/null 2>&1
 }
 
+# postmaster.pid line 4 is the port the running cluster actually listens on.
+cluster_port() {
+  sed -n '4p' "$PGDATA/postmaster.pid"
+}
+
 port_in_use() {
   pg_isready -h 127.0.0.1 -p "$PGPORT" >/dev/null 2>&1
+}
+
+# assert_ours refuses to work when the port belongs to some other cluster.
+# Without it, `seed` would happily write the fixture into a foreign database.
+assert_ours() {
+  if ! cluster_running; then
+    echo "cluster at $PGDATA is not running; run: infra/scripts/dev.sh up" >&2
+    exit 1
+  fi
+  local served
+  served="$(psql -h 127.0.0.1 -p "$PGPORT" -U postgres -d postgres -tAc 'SHOW data_directory' 2>/dev/null || true)"
+  if [ "$(cd "$served" 2>/dev/null && pwd -P)" != "$(cd "$PGDATA" && pwd -P)" ]; then
+    echo "port $PGPORT is served by '${served:-nobody}', not $PGDATA; run dev.sh up or set SHORTIE_PGPORT" >&2
+    exit 1
+  fi
 }
 
 print_urls() {
@@ -69,6 +89,11 @@ up() {
   require_binaries
 
   if cluster_running; then
+    actual="$(cluster_port)"
+    if [ "$actual" != "$PGPORT" ]; then
+      echo "cluster at $PGDATA runs on port $actual; set SHORTIE_PGPORT=$actual" >&2
+      exit 1
+    fi
     print_urls
     return 0
   fi
@@ -113,12 +138,27 @@ reset() {
     usage >&2
     exit 2
   fi
+  if [ -d "$PGDATA" ]; then
+    local resolved home
+    resolved="$(cd "$PGDATA" && pwd -P)"
+    home="$(cd "$HOME" && pwd -P)"
+    if [ "$resolved" = "/" ] || [ "$resolved" = "$home" ]; then
+      echo "refusing to delete $resolved" >&2
+      exit 1
+    fi
+    if [ ! -f "$PGDATA/PG_VERSION" ]; then
+      echo "refusing: $PGDATA is not a Postgres data directory" >&2
+      exit 1
+    fi
+  fi
   stop
   rm -rf "$PGDATA"
   up
 }
 
 seed() {
+  require_binaries
+  assert_ours
   ( cd "$ROOT/api" && DATABASE_URL="$DATABASE_URL" go run ./cmd/shortie seed "$@" )
 }
 

@@ -69,7 +69,7 @@ ON CONFLICT (slug) DO UPDATE
       click_count = EXCLUDED.click_count,
       updated_at = EXCLUDED.updated_at,
       disabled_at = EXCLUDED.disabled_at
-RETURNING id`
+RETURNING id, user_id`
 
 	insertClickSQL = `
 INSERT INTO clicks (link_id, clicked_at, referrer_host, country, device_class, is_bot)
@@ -144,12 +144,15 @@ func Run(ctx context.Context, deps Deps, opts Options) (Summary, error) {
 			disabledAt = &disabled
 		}
 
-		var linkID int64
+		var linkID, ownerID int64
 		if err := tx.QueryRow(ctx, upsertLinkSQL,
 			userID, spec.slug, spec.destination, spec.title, len(clicks),
 			now.Add(-spec.age), now, disabledAt,
-		).Scan(&linkID); err != nil {
+		).Scan(&linkID, &ownerID); err != nil {
 			return Summary{}, fmt.Errorf("seed: upsert link %s: %w", spec.slug, err)
+		}
+		if ownerID != userID {
+			return Summary{}, fmt.Errorf("seed: slug %q belongs to another user", spec.slug)
 		}
 
 		if _, err := tx.Exec(ctx, `DELETE FROM clicks WHERE link_id = $1`, linkID); err != nil {

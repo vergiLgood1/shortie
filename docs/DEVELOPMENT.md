@@ -79,7 +79,9 @@ infra/scripts/dev.sh seed --password 'another-pass'
 
 Two runs with the same clock produce identical clicks: the RNG is seeded with
 `42`, clicks are deleted and rebuilt, and `links.click_count` is recomputed from
-the row count.
+the row count. Timestamps are relative to `now` truncated to the hour, so a run
+in a later hour slides the whole history forward by that delta while the counts
+stay the same.
 
 ## Reset
 
@@ -111,7 +113,8 @@ listening. Either stop it or pick a port:
 SHORTIE_PGPORT=55433 infra/scripts/dev.sh up
 ```
 
-The seed prints the URL it used, so pass the same `DATABASE_URL` to the API.
+`dev.sh up` prints the `DATABASE_URL` for the cluster it started, so pass that
+same value to the API and to `dev.sh seed`.
 
 **`pg_ctl: another server might be running` after a crash.** The cluster has a
 stale `postmaster.pid`. Run `infra/scripts/dev.sh stop`, then `up`. If stop

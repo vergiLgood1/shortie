@@ -2,19 +2,23 @@ package seed
 
 import (
 	"fmt"
-	"net/url"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // CheckDatabaseURL decides whether a seed may touch this database. Loopback is
 // always fine; anything else needs SEED_ALLOW_REMOTE=1, because the demo
 // fixture writes rows in global tables.
+//
+// It parses with pgx, not net/url, so query-string overrides such as
+// ?host=db.example.com are what gets checked.
 func CheckDatabaseURL(raw string, allowRemote bool) (loopback bool, err error) {
-	parsed, err := url.Parse(raw)
+	cfg, err := pgxpool.ParseConfig(raw)
 	if err != nil {
 		return false, fmt.Errorf("seed: parse DATABASE_URL: %w", err)
 	}
-	host := strings.ToLower(parsed.Hostname())
+	host := strings.ToLower(cfg.ConnConfig.Host)
 	if host == "" {
 		return false, fmt.Errorf("seed: DATABASE_URL has no host")
 	}

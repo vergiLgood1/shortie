@@ -194,3 +194,74 @@ func TestChangePasswordDropsUnusedResetTokens(t *testing.T) {
 		t.Fatalf("unused reset tokens after change = %d, want 0", remaining)
 	}
 }
+
+func TestLogoutAllEndsEverySessionOfThatUserOnly(t *testing.T) {
+	ctx := context.Background()
+	_, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
+	user, first, err := svc.Signup(ctx, "all-one@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	_, second, err := svc.Login(ctx, "all-one@shortie.test", "rahasia12345", nil)
+	if err != nil {
+		t.Fatalf("Login() error = %v", err)
+	}
+	_, bystander, err := svc.Signup(ctx, "all-two@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+
+	if err := svc.LogoutAll(ctx, user.ID); err != nil {
+		t.Fatalf("LogoutAll() error = %v", err)
+	}
+	for name, token := range map[string]string{"first": first, "second": second} {
+		if _, err := svc.UserFromToken(ctx, token); err == nil {
+			t.Fatalf("%s session survived LogoutAll", name)
+		}
+	}
+	if _, err := svc.UserFromToken(ctx, bystander); err != nil {
+		t.Fatalf("other user's session = %v, want valid", err)
+	}
+}
+
+func TestDeleteAccountRequiresPasswordAndCascades(t *testing.T) {
+	ctx := context.Background()
+	pool, q := dbtest.Setup(t)
+	svc := auth.NewService(q, time.Now)
+	user, token, err := svc.Signup(ctx, "delete@shortie.test", "rahasia12345")
+	if err != nil {
+		t.Fatalf("Signup() error = %v", err)
+	}
+	if _, err := q.InsertLink(ctx, sqlcgen.InsertLinkParams{
+		UserID:      user.ID,
+		Slug:        "delete-me",
+		Destination: "https://example.com",
+	}); err != nil {
+		t.Fatalf("InsertLink() error = %v", err)
+	}
+
+	if err := svc.DeleteAccount(ctx, user.ID, "wrong-password"); !errors.Is(err, auth.ErrInvalidPassword) {
+		t.Fatalf("wrong password error = %v, want ErrInvalidPassword", err)
+	}
+	if _, err := svc.UserFromToken(ctx, token); err != nil {
+		t.Fatalf("session after a rejected delete = %v, want valid", err)
+	}
+
+	if err := svc.DeleteAccount(ctx, user.ID, "rahasia12345"); err != nil {
+		t.Fatalf("DeleteAccount() error = %v", err)
+	}
+	var users, links, sessions int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM users WHERE id = $1", user.ID).Scan(&users); err != nil {
+		t.Fatalf("count users: %v", err)
+	}
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM links WHERE user_id = $1", user.ID).Scan(&links); err != nil {
+		t.Fatalf("count links: %v", err)
+	}
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM sessions WHERE user_id = $1", user.ID).Scan(&sessions); err != nil {
+		t.Fatalf("count sessions: %v", err)
+	}
+	if users != 0 || links != 0 || sessions != 0 {
+		t.Fatalf("after delete: users=%d links=%d sessions=%d, want 0/0/0", users, links, sessions)
+	}
+}

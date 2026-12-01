@@ -19,3 +19,7 @@ WHERE expires_at < now();
 UPDATE sessions
 SET last_seen_at = sqlc.arg(seen_at)
 WHERE id = sqlc.arg(id);
+
+-- name: DeleteOtherSessionsForUser :exec
+DELETE FROM sessions
+WHERE user_id = sqlc.arg(user_id) AND token_hash <> sqlc.arg(keep_hash);

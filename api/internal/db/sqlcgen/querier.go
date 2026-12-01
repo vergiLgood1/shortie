@@ -19,9 +19,12 @@ type Querier interface {
 	DeleteExpiredEmailTokens(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteLink(ctx context.Context, arg DeleteLinkParams) (int64, error)
+	DeleteOtherSessionsForUser(ctx context.Context, arg DeleteOtherSessionsForUserParams) error
 	DeleteOtherUnusedEmailTokens(ctx context.Context, arg DeleteOtherUnusedEmailTokensParams) error
 	DeleteSessionByTokenHash(ctx context.Context, tokenHash []byte) error
 	DeleteSessionsForUser(ctx context.Context, userID int64) error
+	DeleteUnusedEmailTokensForUser(ctx context.Context, arg DeleteUnusedEmailTokensForUserParams) error
+	DeleteUser(ctx context.Context, id int64) error
 	DisableLinkBySlug(ctx context.Context, slug string) (Link, error)
 	GetEmailTokenByHash(ctx context.Context, tokenHash []byte) (EmailToken, error)
 	GetLinkByID(ctx context.Context, id int64) (Link, error)

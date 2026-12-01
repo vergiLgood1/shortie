@@ -174,9 +174,12 @@ export function LinkTable({
             className="pl-8"
           />
         </div>
-        <p className="text-muted-foreground text-sm tabular-nums">
-          {loading ? "Searching…" : `${rows.length}${cursor ? "+" : ""} shown`}
-        </p>
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
+          <p className="text-muted-foreground text-sm tabular-nums">
+            {loading ? "Searching…" : `${rows.length}${cursor ? "+" : ""} shown`}
+          </p>
+          <CreateLinkDialog disabled={!canCreate} label="New link" />
+        </div>
       </div>
 
       {error ? (
@@ -296,16 +299,14 @@ export function LinkTable({
             {query
               ? "Try a shorter search, or clear it to see every link."
               : canCreate
-                ? "Use New link in the header. It takes a destination and an optional custom slug."
+                ? "Use New link above. It takes a destination and an optional custom slug."
                 : "Confirm your email from the banner above, then create your first link."}
           </p>
           {query ? (
             <Button variant="outline" size="sm" onClick={() => setSearch("")}>
               Clear search
             </Button>
-          ) : (
-            <CreateLinkDialog disabled={!canCreate} label="Create your first link" />
-          )}
+          ) : null}
         </div>
       ) : null}
 

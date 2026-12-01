@@ -148,7 +148,7 @@ export function CreateLinkDialog({
             <Input
               id="slug"
               name="slug"
-              pattern="[a-z0-9_-]{3,32}"
+              pattern="[a-z0-9_\-]{3,32}"
               maxLength={32}
               placeholder="launch"
               aria-describedby="slug-hint"

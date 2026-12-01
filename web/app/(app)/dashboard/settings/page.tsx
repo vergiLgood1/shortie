@@ -1,25 +1,19 @@
-import Link from "next/link"
+import { cookies } from "next/headers"
 
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { RANGE_COOKIE, parseRange } from "@/lib/ranges"
+import { requireSession } from "@/lib/session"
 
-export default function SettingsPage() {
+import { SettingsForm } from "./settings-form"
+
+export const metadata = { title: "Settings" }
+
+export default async function SettingsPage() {
+  await requireSession()
+  const stored = (await cookies()).get(RANGE_COOKIE)?.value
+
   return (
-    <div className="px-4 lg:px-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Account settings are not built yet</CardTitle>
-          <CardDescription>
-            Changing your email, changing your password, and deleting the account arrive
-            in the next scope. Sign out from the menu under your email in the sidebar.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="outline" render={<Link href="/dashboard" />}>
-            Back to the overview
-          </Button>
-        </CardContent>
-      </Card>
+    <div className="flex max-w-2xl flex-col gap-4 px-4 lg:px-6">
+      <SettingsForm initialRange={parseRange(stored)} />
     </div>
   )
 }

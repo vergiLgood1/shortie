@@ -84,7 +84,7 @@ export default async function GetHelpPage() {
   await requireSession()
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4 px-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 lg:px-6">
       <div className="grid gap-4 md:grid-cols-3">
         {starters.map((item) => (
           <Card key={item.title}>
@@ -93,7 +93,11 @@ export default async function GetHelpPage() {
               <CardDescription>{item.body}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Button variant="outline" render={<Link href={item.href} />}>
+              <Button
+                variant="outline"
+                nativeButton={false}
+                render={<Link href={item.href} />}
+              >
                 {item.action}
               </Button>
             </CardContent>

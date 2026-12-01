@@ -21,7 +21,7 @@ export default async function AccountPage() {
   const user = await requireSession()
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4 px-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 lg:px-6">
       <Card>
         <CardHeader>
           <CardTitle>Account</CardTitle>

@@ -12,7 +12,7 @@ export default async function SettingsPage() {
   const stored = (await cookies()).get(RANGE_COOKIE)?.value
 
   return (
-    <div className="flex max-w-2xl flex-col gap-4 px-4 lg:px-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 lg:px-6">
       <SettingsForm initialRange={parseRange(stored)} />
     </div>
   )

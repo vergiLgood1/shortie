@@ -1,6 +1,6 @@
 # Demo Seed and Persistent Local Postgres Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Give a fresh clone a lived-in dashboard in three commands: a persistent local Postgres cluster, a `shortie seed` fixture, and docs that name the demo credentials.
 
@@ -589,15 +589,15 @@ git commit -m "feat(cli): add the seed subcommand with a remote guard"
 **Interfaces:**
 - Consumes: `infra/scripts/dev.sh` commands and the seed output from Tasks 1–4.
 
-- [ ] **Step 1: Write `docs/DEVELOPMENT.md`**
+- [x] **Step 1: Write `docs/DEVELOPMENT.md`**
 
 Sections: Prerequisites (Go 1.27+, bun, Postgres 18 server and client), Start (`infra/scripts/dev.sh up`, `go run ./cmd/shortie seed`, `bun dev` in `web/`), Demo account (email `demo@shortie.test`, password `demo12345`, verified, nine links), Seed flags (`--email`, `--password`, `--reset`, `SEED_PASSWORD`, `SEED_ALLOW_REMOTE`), Reset (`dev.sh reset --yes` destroys the cluster), Tests (the `TEST_DATABASE_URL` command already in the README), Troubleshooting (port 55432 held by another cluster → `SHORTIE_PGPORT`; stale `postmaster.pid` → `dev.sh stop` then `up`; data survived `/tmp` cleanup because the cluster is in `$HOME`).
 
-- [ ] **Step 2: Update the README**
+- [x] **Step 2: Update the README**
 
 Replace the hand-rolled four-step "Run locally" block with the script path as the recommended start and keep the env explanation. Use `shortie` as the dev database name, not `shortie_test`. Add the seed command and the demo credentials table. Link `docs/DEVELOPMENT.md`. Leave the native `initdb` commands as a short "or do it by hand" note.
 
-- [ ] **Step 3: Run the full Go suite**
+- [x] **Step 3: Run the full Go suite**
 
 ```sh
 cd api && gofmt -l . && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
@@ -606,7 +606,7 @@ cd api && gofmt -l . && TEST_DATABASE_URL='postgres://postgres@127.0.0.1:55432/s
 
 Expected: `gofmt` empty, every package `ok`.
 
-- [ ] **Step 4: Run the web checks**
+- [x] **Step 4: Run the web checks**
 
 ```sh
 cd web && bun run typecheck && bun run lint && bun run build
@@ -614,11 +614,11 @@ cd web && bun run typecheck && bun run lint && bun run build
 
 Expected: all three exit 0.
 
-- [ ] **Step 5: Log in and walk the pages**
+- [x] **Step 5: Log in and walk the pages**
 
 Start the API with `DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie?sslmode=disable' PORT=8080 BASE_URL='http://localhost:3001' IP_SALT='dev-salt' go run ./cmd/shortie` and the web app on 3001. Log in as `demo@shortie.test` / `demo12345`; open `/dashboard`, `/dashboard/links`, `/dashboard/analytics`, `/dashboard/link-health`, `/dashboard/qr-codes`, `/dashboard/safety`; confirm no console errors (`next dev` log has no error lines, `curl` returns 200), the Link health table shows the five expected rows with visible reason text, and the QR page lists only enabled links.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add docs/DEVELOPMENT.md README.md

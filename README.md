@@ -69,26 +69,40 @@ into a slow redirect.
 ## Run locally
 
 ```sh
-# 1. a database
-initdb -D /tmp/shortie-pg -U postgres --auth=trust
-pg_ctl -D /tmp/shortie-pg -o "-p 55432 -k /tmp" start
-createdb -h 127.0.0.1 -p 55432 -U postgres shortie_test
+# 1. Postgres: one cluster in ~/.local/share/shortie-pg, created once
+infra/scripts/dev.sh up
 
-# 2. the API. BASE_URL is the web origin, because it is what the browser
+# 2. the demo account: nine links, 90 days of clicks, an open report
+infra/scripts/dev.sh seed
+
+# 3. the API. BASE_URL is the web origin, because it is what the browser
 #    Origin header and the links in email are compared against.
 cd api
-DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie_test?sslmode=disable' \
+DATABASE_URL='postgres://postgres@127.0.0.1:55432/shortie?sslmode=disable' \
 IP_SALT='dev-salt' BASE_URL='http://localhost:3000' \
 MIGRATE_ON_START=true go run ./cmd/shortie
 
-# 3. the web app, in a second terminal
+# 4. the web app, in a second terminal
 cd web
 bun install
 cp .env.example .env.local    # API_URL=http://localhost:8080
 bun dev
 
-# 4. open http://localhost:3000, sign up, and follow the short link you create
+# 5. open http://localhost:3000 and sign in
 ```
+
+| Demo account | |
+|---|---|
+| Email | `demo@shortie.test` |
+| Password | `demo12345` |
+
+`infra/scripts/dev.sh` also takes `status`, `stop`, `seed`, `psql`, and
+`reset --yes`. The seed flags, the reset, and the troubleshooting list live in
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+To build the database by hand instead, run `initdb -D /tmp/shortie-pg -U postgres
+--auth=trust`, start it with `pg_ctl -D /tmp/shortie-pg -o "-p 55432 -k /tmp"
+start`, create `shortie`, and point `DATABASE_URL` at it.
 
 `web/.env.example` lists the two variables the web app reads: `API_URL`, the Go
 origin that server components call directly, and `ORIGIN_SECRET`, the same value

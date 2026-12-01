@@ -111,7 +111,7 @@ func (s *LinkHealthService) Health(ctx context.Context, userID int64, from, to t
 			Clicks:         row.Clicks,
 			LastClickedAt:  last,
 			Reasons:        make([]string, 0, 3),
-			DuplicateSlugs: make([]string, 0, 0),
+			DuplicateSlugs: make([]string, 0),
 		}
 
 		if reported[row.ID] {

@@ -58,8 +58,6 @@ export function LoginForm({ next }: { next: string }) {
           name="password"
           type="password"
           required
-          minLength={12}
-          maxLength={256}
           autoComplete="current-password"
         />
       </div>

@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { CircleUserRoundIcon, EllipsisVerticalIcon, LogOutIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -21,6 +22,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { readError } from "@/lib/errors"
 import type { SessionUser } from "@/lib/session"
 
 export function NavUser({ user }: { user: SessionUser }) {
@@ -33,10 +35,19 @@ export function NavUser({ user }: { user: SessionUser }) {
   async function signOut() {
     setSigningOut(true)
     try {
-      await fetch("/api/auth/logout", { method: "POST" })
-    } finally {
+      const res = await fetch("/api/auth/logout", { method: "POST" })
+      // A rejected logout leaves the cookie in place, so sending the user to
+      // /login only bounces them back to the dashboard. Say what happened.
+      if (!res.ok) {
+        toast.error((await readError(res)).error.message)
+        return
+      }
       router.replace("/login")
       router.refresh()
+    } catch {
+      toast.error("Could not reach the server. Try again.")
+    } finally {
+      setSigningOut(false)
     }
   }
 

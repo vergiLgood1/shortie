@@ -22,8 +22,8 @@ export function NavMain({ items }: { items: NavItem[] }) {
 
   return (
     <SidebarGroup>
-      <SidebarGroupContent className="flex flex-col gap-2">
-        <SidebarMenu>
+      <SidebarGroupContent>
+        <SidebarMenu className="gap-1">
           {items.map((item) => {
             // /dashboard is the index of every other item, so it only lights up
             // on an exact match.

@@ -1,4 +1,4 @@
-import { DatabaseIcon } from "lucide-react"
+import { GaugeIcon } from "lucide-react"
 import { Geist, Instrument_Serif } from "next/font/google"
 import Image from "next/image"
 import Link from "next/link"
@@ -131,8 +131,8 @@ export default function Page() {
 
           <div className="relative z-10 mx-auto flex w-full max-w-[920px] flex-col items-center px-5 pb-16 text-center sm:pb-20 lg:pb-[104px]">
             <p className="inline-flex h-9 items-center gap-2 rounded-md bg-[#ebe7da] px-3.5 text-[13px] text-[#2b2927]">
-              <DatabaseIcon className="size-3.5 text-[#6b665f]" aria-hidden="true" />
-              Built on Go and Postgres
+              <GaugeIcon className="size-3.5 text-[#6b665f]" aria-hidden="true" />
+              Fast redirects, quiet analytics
             </p>
 
             <h1 className="landing-display mt-8 text-[50px] leading-[1.04] tracking-[-0.03em] text-balance sm:text-[72px] sm:leading-[1.02] lg:mt-[34px] lg:text-[96px] lg:leading-[96px]">

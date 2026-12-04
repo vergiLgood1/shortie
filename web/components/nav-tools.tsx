@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 
 import {
   SidebarGroup,
+  SidebarGroupContent,
   SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
@@ -25,20 +26,22 @@ export function NavTools({
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel>Tools</SidebarGroupLabel>
-      <SidebarMenu>
-        {items.map((item) => (
-          <SidebarMenuItem key={item.name}>
-            <SidebarMenuButton
-              tooltip={item.name}
-              isActive={pathname === item.url || pathname.startsWith(item.url + "/")}
-              render={<Link href={item.url} />}
-            >
-              {item.icon}
-              <span>{item.name}</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        ))}
-      </SidebarMenu>
+      <SidebarGroupContent>
+        <SidebarMenu className="gap-1">
+          {items.map((item) => (
+            <SidebarMenuItem key={item.name}>
+              <SidebarMenuButton
+                tooltip={item.name}
+                isActive={pathname === item.url || pathname.startsWith(item.url + "/")}
+                render={<Link href={item.url} />}
+              >
+                {item.icon}
+                <span>{item.name}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
     </SidebarGroup>
   )
 }

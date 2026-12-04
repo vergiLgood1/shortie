@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
+import { BrandMark } from "@/components/brand/mark"
+
 import { ReportForm } from "./report-form"
 
 export const metadata: Metadata = {
@@ -13,6 +15,7 @@ export default function ReportPage() {
     <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-6">
       <div className="flex w-full max-w-md flex-col gap-6">
         <div className="flex flex-col gap-1">
+          <BrandMark className="mb-3 size-10" />
           <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
             Shortie
           </p>

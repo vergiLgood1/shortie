@@ -4,7 +4,6 @@ import {
   ActivityIcon,
   ChartAreaIcon,
   CircleHelpIcon,
-  CommandIcon,
   FileExclamationPoint,
   LayoutDashboardIcon,
   Link2Icon,
@@ -20,6 +19,7 @@ import * as React from "react"
 import { NavMain } from "@/components/nav-main"
 import { NavSecondary } from "@/components/nav-secondary"
 import { NavTools } from "@/components/nav-tools"
+import { BrandMark } from "@/components/brand/mark"
 import { NavUser } from "@/components/nav-user"
 import {
   Sidebar,
@@ -81,7 +81,7 @@ export function AppSidebar({
               className="data-[slot=sidebar-menu-button]:p-1.5!"
               render={<Link href="/dashboard" />}
             >
-              <CommandIcon className="size-5!" />
+              <BrandMark className="size-5!" />
               <span className="text-base font-semibold">Shortie</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

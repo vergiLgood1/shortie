@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
+import { BrandMark } from "@/components/brand/mark"
 import { cn } from "@/lib/utils"
 
 interface SiteHeaderProps {
@@ -42,11 +43,14 @@ export function SiteHeader({ focusClass, primaryCtaClass }: SiteHeaderProps) {
                     <Link
                         href="/"
                         className={cn(
-                            "landing-display justify-self-start text-[28px] leading-none tracking-[-0.02em] italic sm:text-[30px]",
+                            "flex items-center gap-2.5 justify-self-start",
                             focusClass
                         )}
                     >
-                        Shortie
+                        <BrandMark className="size-7 sm:size-8" />
+                        <span className="landing-display text-[28px] leading-none tracking-[-0.02em] italic sm:text-[30px]">
+                            Shortie
+                        </span>
                     </Link>
 
                     <nav

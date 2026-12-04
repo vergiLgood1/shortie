@@ -1,0 +1,99 @@
+"use client"
+
+import { useId, useState } from "react"
+import Link from "next/link"
+
+import { cn } from "@/lib/utils"
+
+const items = [
+  {
+    question: "Do I need an account?",
+    answer:
+      "Not to open a link. Redirects are public. Creating and managing links needs an account, because someone has to own the click count.",
+  },
+  {
+    question: "Why verify my email?",
+    answer:
+      "Once, before your first link. It keeps the redirect service from becoming an anonymous spam relay, and it is the only thing standing between a stranger and your slug.",
+  },
+  {
+    question: "Can I change a destination?",
+    answer:
+      "Yes. Edit the destination from the table and the short link stays the same. The clicks that already happened keep their record.",
+  },
+  {
+    question: "What does disabling do?",
+    answer:
+      "The link answers 404 instead of redirecting, and the redirect cache drops it within a minute. The record stays, so you can turn it back on.",
+  },
+  {
+    question: "Are bots counted?",
+    answer:
+      "No. Crawlers and link previewers are filtered before the click is written, so the number you see is people who actually followed the link.",
+  },
+  {
+    question: "Can I delete everything?",
+    answer:
+      "Deleting your account removes your links, their clicks, and your sessions. There is no export left behind to clean up afterwards.",
+  },
+]
+
+function Answer({ index }: { index: number }) {
+  return (
+    <div>
+      <p className="max-w-[440px] text-[17px] leading-[1.55] text-[#2b2927] lg:text-[24px] lg:leading-[36px]">
+        {items[index].answer}
+      </p>
+      <Link
+        href="#how"
+        className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:text-[16px] lg:leading-[21px]"
+      >
+        See how the record works
+        <span aria-hidden="true">→</span>
+      </Link>
+    </div>
+  )
+}
+
+export function Faq() {
+  const [active, setActive] = useState(0)
+  const base = useId()
+
+  return (
+    <div className="mt-12 lg:mt-[56px] lg:grid lg:grid-cols-[560px_1fr] lg:items-start lg:gap-[60px]">
+      <ul className="flex flex-col lg:gap-4">
+        {items.map((item, index) => {
+          const open = index === active
+          return (
+            <li key={item.question}>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={`${base}-answer-${index} ${base}-panel`}
+                onClick={() => setActive(index)}
+                className={cn(
+                  "landing-display block w-full py-[9px] text-left text-[28px] leading-[1.12] tracking-[-0.02em] transition-colors focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-[36px] lg:py-0 lg:text-[44px] lg:leading-[48px] lg:whitespace-nowrap",
+                  open
+                    ? "text-[#2b2927]"
+                    : "text-[#8b857d] hover:text-[#6b665f]"
+                )}
+              >
+                {item.question}
+              </button>
+
+              {open && (
+                <div id={`${base}-answer-${index}`} className="pt-2 pb-4 lg:hidden">
+                  <Answer index={index} />
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+
+      <div id={`${base}-panel`} className="hidden lg:block">
+        <Answer index={active} />
+      </div>
+    </div>
+  )
+}

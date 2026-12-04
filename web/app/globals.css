@@ -203,3 +203,28 @@
     letter-spacing: var(--tracking-normal);
   }
 }
+
+/* The landing page keeps its own paper-and-serif world; the dashboard keeps
+   the product tokens above. */
+.landing {
+  --landing-cream: #f2efe5;
+  --landing-card: #fcfbf4;
+  --landing-chip: #ebe7da;
+  --landing-ink: #2b2927;
+  --landing-muted: #6b665f;
+  --landing-deep: #1b2820;
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--landing-cream);
+  color: var(--landing-ink);
+  caret-color: var(--primary);
+}
+
+.landing ::selection {
+  background-color: color-mix(in oklab, var(--primary) 22%, transparent);
+  color: var(--landing-ink);
+}
+
+.landing-display {
+  font-family: var(--font-instrument), "Instrument Serif", ui-serif, Georgia, serif;
+  font-weight: 400;
+}

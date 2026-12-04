@@ -1,124 +1,83 @@
+import { DatabaseIcon } from "lucide-react"
+import { Geist, Instrument_Serif } from "next/font/google"
+import Image from "next/image"
 import Link from "next/link"
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  CircleCheckIcon,
-  Globe2Icon,
-  Link2Icon,
-  MonitorSmartphoneIcon,
-  MousePointerClickIcon,
-  PlusIcon,
-  QrCodeIcon,
-  ShieldCheckIcon,
-  WaypointsIcon,
-} from "lucide-react"
 
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { ClickDial } from "@/components/landing/click-dial"
+import { Faq } from "@/components/landing/faq"
+import { LinkForm } from "@/components/landing/link-form"
+import { SiteHeader } from "@/components/landing/site-header"
+import { cn } from "@/lib/utils"
 
-const facts = [
-  "Bot clicks filtered",
-  "No script on the linked page",
-  "Custom slugs",
-  "QR and UTM tools",
-]
+const geist = Geist({
+  subsets: ["latin"],
+  variable: "--font-geist",
+})
+
+const instrument = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument",
+})
+
+const focus =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f2efe5]"
+
+const primaryCta =
+  "inline-flex h-[42px] items-center justify-center rounded-lg whitespace-nowrap bg-primary px-5 text-[14px] font-medium text-primary-foreground transition-colors hover:bg-primary/90 sm:h-[50px] sm:px-[22px] sm:text-[16px]"
+
+const quietCta =
+  "inline-flex h-[50px] items-center justify-center rounded-lg whitespace-nowrap bg-[#fcfbf4] px-[22px] text-[16px] font-medium text-[#2b2927] ring-1 ring-[#2b2927]/10 transition-colors hover:bg-white focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f2efe5] focus-visible:outline-none"
 
 const recordRows = [
   {
     title: "Clicks",
-    body: "Every redirect writes one row. Bots are sorted out before they reach the count.",
-    tag: "Humans only",
-    icon: MousePointerClickIcon,
+    body: "Every redirect writes one row. Crawlers are filtered before they reach the count.",
+    status: "Live",
   },
   {
     title: "Devices",
-    body: "Mobile or desktop, read from the user agent on the way through.",
-    tag: "Split",
-    icon: MonitorSmartphoneIcon,
-  },
-  {
-    title: "Referrers",
-    body: "Where the click came from, when the browser chooses to send it.",
-    tag: "Logged",
-    icon: WaypointsIcon,
+    body: "Mobile 61%, desktop 39%, read from the user agent on the way through.",
+    status: "Split",
   },
   {
     title: "Countries",
-    body: "Resolved at the edge. No cookie banner, no consent prompt on your site.",
-    tag: "Edge",
-    icon: Globe2Icon,
+    body: "Resolved at the edge, so the page you link to sets no cookie of its own.",
+    status: "Edge",
+  },
+  {
+    title: "Referrers",
+    body: "news.ycombinator.com sent 214 of them. The rest arrived with no referrer at all.",
+    status: "Top",
+  },
+  {
+    title: "Bots",
+    body: "31 preview crawlers filtered out before the row was written.",
+    status: "Filtered",
+  },
+  {
+    title: "Cache",
+    body: "A repeat click answers in 8 ms, straight from the redirect cache.",
+    status: "Fast",
   },
 ]
 
 const steps = [
   {
     n: "01",
-    title: "Paste the destination",
-    body: "Any public http or https address. Domains blocked for abuse are refused at save time.",
+    title: "Dead links keep getting shared.",
+    body: "The destination moves, the domain lapses, the page starts answering 404. Nobody tells you, and the copy you sent out is already in someone's inbox.",
   },
   {
     n: "02",
-    title: "Pick a slug",
-    body: "Three to thirty-two characters of a-z, 0-9, dash, or underscore. Leave it empty and Shortie makes one.",
+    title: "Every click is read once.",
+    body: "Device, referrer, and country come off the request during the redirect. No pixel on the page you send people to, and nothing for them to accept or decline.",
   },
   {
     n: "03",
-    title: "Watch the clicks",
-    body: "The table fills in as people follow the link. Open a link to see its last thirty days.",
-  },
-]
-
-const features = [
-  {
-    title: "Slugs you can say out loud",
-    body: "Name a link after the campaign, not after a database row.",
-  },
-  {
-    title: "QR codes",
-    body: "Download the same link as an SVG for print, slides, or a shop window.",
-  },
-  {
-    title: "UTM builder",
-    body: "Compose campaign URLs with the parameters in the right order, every time.",
-  },
-  {
-    title: "Link health",
-    body: "See which destinations stopped answering before your audience finds out.",
-  },
-  {
-    title: "Abuse reports",
-    body: "Anyone can report a link without an account. Reports land in one queue.",
-  },
-  {
-    title: "Kill switch",
-    body: "Disable a link and it stops redirecting within a minute, cache included.",
-  },
-]
-
-const faqs = [
-  {
-    q: "Do I need an account to open a short link?",
-    a: "No. Redirects are public. Only creating and managing links needs an account.",
-  },
-  {
-    q: "Do I need to verify my email?",
-    a: "Yes, once, before your first link. It keeps the redirect service from being an anonymous spam relay.",
-  },
-  {
-    q: "Can I change where a link points?",
-    a: "Yes. Edit the destination from the table and the short link stays the same.",
-  },
-  {
-    q: "What happens when I disable a link?",
-    a: "It answers 404 instead of redirecting. The redirect cache drops it within a minute.",
-  },
-  {
-    q: "Are bots counted?",
-    a: "No. Crawlers and link previewers are filtered before the click is recorded, so the numbers you see are people.",
-  },
-  {
-    q: "Can I leave without a trace?",
-    a: "Deleting your account removes your links, their clicks, and your sessions. There is no export to clean up afterwards.",
+    title: "Look before the next send.",
+    body: "Open the record before the next campaign. Disable a link and it stops redirecting within a minute, cache included.",
   },
 ]
 
@@ -130,15 +89,6 @@ const footerColumns = [
       { label: "Links", href: "/dashboard/links" },
       { label: "Analytics", href: "/dashboard/analytics" },
       { label: "Link health", href: "/dashboard/link-health" },
-    ],
-  },
-  {
-    title: "Tools",
-    links: [
-      { label: "QR codes", href: "/dashboard/qr-codes" },
-      { label: "UTM builder", href: "/dashboard/utm-builder" },
-      { label: "Safety", href: "/dashboard/safety" },
-      { label: "Report abuse", href: "/report" },
     ],
   },
   {
@@ -154,308 +104,356 @@ const footerColumns = [
 
 export default function Page() {
   return (
-    <div className="flex min-h-svh flex-col bg-background text-foreground">
-      <header className="border-b border-border">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-6 px-6 py-4 lg:px-8">
-          <Link
-            href="/"
-            className="flex items-center gap-2 rounded-lg font-heading text-base font-semibold focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <Link2Icon className="size-4" />
-            </span>
-            Shortie
-          </Link>
+    <div className={cn(geist.variable, instrument.variable, "landing min-h-svh overflow-x-clip")}>
+      <SiteHeader focusClass={focus} primaryCtaClass={primaryCta} />
 
-          <nav
-            aria-label="Sections"
-            className="hidden items-center gap-6 text-sm text-muted-foreground md:flex"
-          >
-            <Link className="transition-colors hover:text-foreground" href="#how-it-works">
-              How it works
-            </Link>
-            <Link className="transition-colors hover:text-foreground" href="#features">
-              Features
-            </Link>
-            <Link className="transition-colors hover:text-foreground" href="#faq">
-              FAQ
-            </Link>
-            <Link className="transition-colors hover:text-foreground" href="/report">
-              Report abuse
-            </Link>
-          </nav>
+      <main>
+        {/* HERO SECTION */}
+        <section className="relative pt-10 sm:pt-14 lg:pt-[62px]">
+          <Image
+            src="/left-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            loading="eager"
+            className="pointer-events-none absolute -bottom-24 -left-10 z-0 block w-[125px] opacity-75 select-none sm:-bottom-40 sm:-left-12 sm:w-[190px] sm:opacity-90 lg:-bottom-100 lg:-left-14 lg:w-[300px] lg:opacity-100 xl:left-0 xl:w-[340px]"
+          />
+          <Image
+            src="/right-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            loading="eager"
+            className="pointer-events-none absolute -bottom-20 -right-10 z-0 block w-[130px] opacity-75 select-none sm:-bottom-36 sm:-right-12 sm:w-[195px] sm:opacity-90 lg:-bottom-80 lg:-right-14 lg:w-[310px] lg:opacity-100 xl:right-0 xl:w-[350px]"
+          />
 
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" nativeButton={false} render={<Link href="/login" />}>
-              Sign in
-            </Button>
-            <Button nativeButton={false} render={<Link href="/signup" />}>Create account</Button>
-          </div>
-        </div>
-      </header>
+          <div className="relative z-10 mx-auto flex w-full max-w-[920px] flex-col items-center px-5 pb-16 text-center sm:pb-20 lg:pb-[104px]">
+            <p className="inline-flex h-9 items-center gap-2 rounded-md bg-[#ebe7da] px-3.5 text-[13px] text-[#2b2927]">
+              <DatabaseIcon className="size-3.5 text-[#6b665f]" aria-hidden="true" />
+              Built on Go and Postgres
+            </p>
 
-      <main className="flex-1">
-        <section className="mx-auto grid w-full max-w-6xl items-center gap-14 px-6 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:py-24">
-          <div>
-            <h1 className="max-w-2xl font-heading text-[2.6rem] leading-[1.04] font-semibold tracking-[-0.03em] text-balance sm:text-6xl lg:text-[4rem]">
-              Short links, with the clicks that come back.
+            <h1 className="landing-display mt-8 text-[50px] leading-[1.04] tracking-[-0.03em] text-balance sm:text-[72px] sm:leading-[1.02] lg:mt-[34px] lg:text-[96px] lg:leading-[96px]">
+              Short links, with
+              <br />
+              <em className="italic">the clicks that come back.</em>
             </h1>
-            <p className="mt-6 max-w-xl text-lg/8 text-pretty text-muted-foreground">
-              Make a link that fits in a message. Then see how many people followed
-              it, on which device, and which links earned their keep.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button nativeButton={false} render={<Link href="/signup" />}>Create account</Button>
-              <Button variant="outline" nativeButton={false} render={<Link href="/login" />}>
-                Sign in
-              </Button>
-            </div>
-            <p className="mt-6 max-w-md text-sm text-muted-foreground">
-              Verify your email once. After that, every link you make is yours.
-            </p>
-          </div>
 
-          <figure className="w-full rounded-xl bg-card ring-1 ring-border">
-            <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
-              <figcaption className="text-xs font-medium text-muted-foreground">
-                A Shortie link
-              </figcaption>
-              <Badge variant="outline" className="gap-1">
-                <CircleCheckIcon className="fill-muted-foreground" />
-                Active
-              </Badge>
+            <p className="mt-6 max-w-[640px] text-[15px] leading-[1.6] text-pretty text-[#6b665f] sm:mt-[30px] sm:text-[20px] sm:leading-7">
+              A short link hides where it goes and who followed it. Shortie shows the count,
+              the device, and the country, read once at the redirect, with no script on the page
+              you send people to.
+            </p>
+
+            <div className="mt-8 w-full sm:mt-[34px]">
+              <LinkForm
+                microcopy="Takes a second. Opening a link needs no account."
+                autoFocus={false}
+              />
             </div>
-            <div className="px-5 py-7">
-              <p className="font-mono text-2xl tracking-tight sm:text-3xl">/spring-sale</p>
-              <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
-                <ArrowRightIcon className="size-3.5 shrink-0" />
-                <span className="truncate">example.com/spring-sale</span>
-              </p>
-            </div>
-            <dl className="border-t border-border">
-              {[
-                ["Clicks", "People, not crawlers"],
-                ["Devices", "Mobile and desktop"],
-                ["Countries", "Read at the edge"],
-              ].map(([term, detail]) => (
-                <div
-                  key={term}
-                  className="flex items-baseline justify-between gap-6 border-b border-border px-5 py-3 last:border-0"
-                >
-                  <dt className="text-xs font-medium text-muted-foreground">{term}</dt>
-                  <dd className="text-right text-sm">{detail}</dd>
+          </div>
+        </section>
+
+        {/* LINKS SHOWCASE SECTION */}
+        <section id="links" className="relative z-10 scroll-mt-24 px-3 sm:px-4">
+          <div className="relative mx-auto w-full max-w-7xl overflow-hidden rounded-[20px]">
+            <Image
+              src="/hero.png"
+              alt=""
+              fill
+              sizes="(min-width: 1280px) 1280px, 100vw"
+              loading="eager"
+              className="object-cover object-top"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-[linear-gradient(180deg,rgba(242,239,229,0.05)_0%,rgba(242,239,229,0.14)_55%,rgba(242,239,229,0.32)_100%)]"
+            />
+
+            <div className="relative p-4 sm:p-8 lg:grid lg:grid-cols-2 lg:gap-5 lg:px-8 lg:pt-10 lg:pb-9">
+              <div className="flex flex-col rounded-[24px] bg-[#fcfbf4] p-6 shadow-[0_30px_80px_-30px_rgba(43,41,39,0.4)] sm:p-[28px_30px_26px]">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-[13.5px] text-[#6b665f]">Sample link</p>
+                  <p className="font-mono text-[13px] text-[#2b2927]">/spring-sale</p>
                 </div>
-              ))}
-            </dl>
-          </figure>
-        </section>
 
-        <section className="border-y border-border">
-          <ul className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-6 py-4 text-xs text-muted-foreground lg:px-8">
-            {facts.map((fact) => (
-              <li key={fact} className="flex items-center gap-2">
-                <CircleCheckIcon className="size-3.5 shrink-0" />
-                {fact}
-              </li>
-            ))}
-          </ul>
-        </section>
+                <div className="mt-4 flex flex-1 items-center justify-center lg:mt-0">
+                  <ClickDial />
+                </div>
 
-        <section className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
-          <div className="lg:sticky lg:top-24 lg:self-start">
-            <h2 className="max-w-md font-heading text-3xl font-semibold tracking-[-0.02em] text-balance sm:text-4xl">
-              Every link keeps its own record.
-            </h2>
-            <p className="mt-4 max-w-md text-pretty text-muted-foreground">
-              The redirect is the only place the click is read. No tracking pixel on
-              the page you send people to, and nothing to install.
-            </p>
+                <div className="mt-6 border-t border-[#2b2927]/10 pt-5">
+                  <p className="text-[15px] font-medium tabular-nums">
+                    3 countries, 2 devices, 8 referrers.
+                  </p>
+                  <p className="mt-1 text-[13px] text-[#6b665f]">
+                    Counts update as the redirect runs.
+                  </p>
+                  <Link
+                    href="/signup"
+                    className={cn(
+                      "mt-3 inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary underline-offset-4 hover:underline",
+                      focus
+                    )}
+                  >
+                    See it on your own link
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </div>
+
+              <ul className="mt-4 flex flex-col gap-2.5 lg:mt-0">
+                {recordRows.map((row) => (
+                  <li
+                    key={row.title}
+                    className="flex items-start justify-between gap-4 rounded-2xl bg-[#fcfbf4] px-[22px] py-[17px] shadow-[0_14px_40px_-22px_rgba(43,41,39,0.45)] lg:flex-1"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[15px] font-medium">{row.title}</p>
+                      <p className="mt-1 text-[13px] leading-[18px] text-[#6b665f]">
+                        {row.body}
+                      </p>
+                    </div>
+                    <p className="shrink-0 pt-0.5 text-[10px] font-medium tracking-[0.12em] text-[#6b665f] uppercase">
+                      {row.status}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-7 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between lg:col-span-2 lg:mt-2">
+                <div>
+                  <p className="text-[18px] font-medium">Want the same for your links?</p>
+                  <p className="mt-1 text-[14px] leading-5 text-[#6b665f]">
+                    Create an account, pick a slug, and the table fills in.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link href="/signup" className={cn(primaryCta, focus)}>
+                    Create account
+                  </Link>
+                  <Link href="#how" className={quietCta}>
+                    How it works
+                  </Link>
+                </div>
+              </div>
+            </div>
           </div>
+        </section>
 
-          <ul className="divide-y divide-border rounded-xl bg-card ring-1 ring-border">
-            {recordRows.map((row) => (
-              <li key={row.title} className="flex items-start justify-between gap-6 p-5">
-                <div className="flex items-start gap-3">
-                  <row.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-                  <div>
-                    <p className="font-medium">{row.title}</p>
-                    <p className="mt-1 max-w-md text-sm text-pretty text-muted-foreground">
-                      {row.body}
+        {/* HOW IT WORKS SECTION */}
+        <section id="how" className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-[170px]">
+          <Image
+            src="/left-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            className="pointer-events-none absolute -bottom-24 -left-20 z-0 hidden w-[230px] -rotate-3 opacity-85 select-none lg:block xl:-left-12 xl:w-[260px]"
+          />
+          <Image
+            src="/right-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            className="pointer-events-none absolute -bottom-56 -right-12 z-0 hidden w-[290px] select-none lg:block xl:-right-6 xl:w-[320px]"
+          />
+
+          <div className="relative z-10 mx-auto w-full max-w-[1201px]">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-[60px]">
+              <p className="text-[13px] leading-[18px] font-medium text-primary lg:w-[260px] lg:shrink-0 lg:pt-1">
+                Know before the link goes out
+              </p>
+              <h2 className="landing-display max-w-[720px] text-[24px] leading-[1.24] tracking-[-0.01em] text-balance sm:text-[30px] lg:text-[34px] lg:leading-[42px]">
+                A dead link does not announce itself. It sits in the message, the post, the deck,
+                and quietly sends people to a 404 while you read the count. Shortie checks the
+                destination and reads every click on the way through.
+              </h2>
+            </div>
+
+            <ol className="mt-12 lg:mt-[84px] lg:pr-[100px]">
+              {steps.map((step) => (
+                <li
+                  key={step.n}
+                  className="border-t border-[#2b2927]/15 last:border-b"
+                >
+                  <div className="flex flex-col gap-2 px-1 py-6 sm:py-[34px] lg:flex-row lg:items-start lg:gap-12">
+                    <div className="flex items-end gap-[18px] lg:w-[400px] lg:shrink-0">
+                      <span className="landing-display pb-0.5 text-[16px] leading-5 tabular-nums text-primary/70">
+                        {step.n}
+                      </span>
+                      <h3 className="landing-display max-w-[371px] text-[30px] leading-[1.1] tracking-[-0.02em] text-balance sm:text-[40px] sm:leading-[44px]">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="max-w-[380px] text-[16px] leading-[1.55] text-pretty text-[#6b665f] sm:text-[17.5px] sm:leading-[27px]">
+                      {step.body}
                     </p>
                   </div>
-                </div>
-                <Badge variant="secondary" className="shrink-0">
-                  {row.tag}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="bg-muted">
-          <div className="mx-auto w-full max-w-6xl px-6 py-20 lg:px-8">
-            <p className="max-w-4xl font-heading text-3xl leading-[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl lg:text-5xl">
-              Shortie writes the click down once, while the request is already
-              moving.{" "}
-              <span className="text-muted-foreground">
-                Nothing is added to the page you link to.
-              </span>
-            </p>
-          </div>
-        </section>
-
-        <section
-          id="how-it-works"
-          className="mx-auto w-full max-w-6xl scroll-mt-24 px-6 py-20 lg:px-8"
-        >
-          <h2 className="font-heading text-3xl font-semibold tracking-[-0.02em] text-balance sm:text-4xl">
-            Three steps, then it runs itself.
-          </h2>
-          <ol className="mt-10 border-t border-border">
-            {steps.map((step) => (
-              <li
-                key={step.n}
-                className="grid gap-3 border-b border-border py-8 md:grid-cols-[3rem_1fr_1.1fr] md:items-baseline md:gap-8"
-              >
-                <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                  {step.n}
-                </span>
-                <h3 className="font-heading text-xl font-medium">{step.title}</h3>
-                <p className="max-w-lg text-sm text-pretty text-muted-foreground">
-                  {step.body}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section
-          id="features"
-          className="scroll-mt-24 border-t border-border bg-card"
-        >
-          <div className="mx-auto w-full max-w-6xl px-6 py-20 lg:px-8">
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <h2 className="max-w-xl font-heading text-3xl font-semibold tracking-[-0.02em] text-balance sm:text-4xl">
-                Small tools for the parts after the click.
-              </h2>
-              <Link
-                className="inline-flex items-center gap-1.5 text-sm font-medium underline-offset-4 hover:underline"
-                href="/signup"
-              >
-                Start with an account
-                <ArrowUpRightIcon className="size-4" />
-              </Link>
-            </div>
-
-            <dl className="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2">
-              {features.map((feature) => (
-                <div key={feature.title} className="border-t border-border pt-5">
-                  <dt className="font-heading text-base font-medium">{feature.title}</dt>
-                  <dd className="mt-1.5 max-w-md text-sm text-pretty text-muted-foreground">
-                    {feature.body}
-                  </dd>
-                </div>
+                </li>
               ))}
-            </dl>
+            </ol>
           </div>
         </section>
 
-        <section
-          id="faq"
-          className="mx-auto grid w-full max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:px-8"
-        >
-          <div>
-            <h2 className="font-heading text-3xl font-semibold tracking-[-0.02em] text-balance sm:text-4xl">
-              What people ask before signing up.
-            </h2>
-            <p className="mt-4 max-w-sm text-pretty text-muted-foreground">
-              Anything missing? Sign in and open Get help, or report a link you think
-              is abusive.
-            </p>
-          </div>
-
-          <div className="border-t border-border">
-            {faqs.map((item) => (
-              <details key={item.q} className="group border-b border-border">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-medium [&::-webkit-details-marker]:hidden">
-                  {item.q}
-                  <PlusIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-45" />
-                </summary>
-                <p className="max-w-prose pb-5 text-sm text-pretty text-muted-foreground">
-                  {item.a}
-                </p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section className="mx-auto w-full max-w-6xl px-6 pb-20 lg:px-8">
-          <div className="flex flex-col gap-6 rounded-xl bg-accent px-8 py-10 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-heading text-2xl font-semibold tracking-[-0.01em]">
-                Start with one link.
-              </h2>
-              <p className="mt-1 text-sm text-accent-foreground/80">
-                Confirm your email, paste a destination, choose a slug.
+        {/* BANNER PEN SECTION */}
+        <section className="relative z-10 px-4 pt-16 sm:px-8 sm:pt-24 lg:pt-[160px]">
+          <div className="relative mx-auto h-[480px] w-full max-w-7xl overflow-hidden rounded-[20px] bg-[#2a3b2f] sm:h-[680px] lg:h-[912px]">
+            <Image
+              src="/pen.png"
+              alt=""
+              fill
+              sizes="(min-width: 1233px) 1201px, 100vw"
+              className="object-cover"
+            />
+            <div aria-hidden="true" className="absolute inset-0 bg-[#1b2820]/64" />
+            <div className="relative flex size-full items-center justify-center px-6 sm:px-10">
+              <p className="landing-display max-w-[920px] text-center text-[26px] leading-[1.22] tracking-[-0.02em] text-balance text-[#d8d4c6] sm:text-[36px] lg:text-[64px] lg:leading-[78px]">
+                We read the click while the redirect is already moving, and tie every one to the
+                link it came from. Nothing is added to the page you send people to.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button nativeButton={false} render={<Link href="/signup" />}>Create account</Button>
-              <Button variant="outline" nativeButton={false} render={<Link href="/login" />}>
-                Sign in
-              </Button>
-            </div>
+          </div>
+        </section>
+
+        {/* FAQ SECTION */}
+        <section id="faq" className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-40">
+          <Image
+            src="/left-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            className="pointer-events-none absolute -bottom-44 -left-12 z-0 hidden w-[285px] select-none lg:block xl:-left-6 xl:w-[320px]"
+          />
+          <Image
+            src="/right-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            className="pointer-events-none absolute -bottom-16 -right-20 z-0 hidden w-[225px] rotate-2 opacity-85 select-none lg:block xl:-right-12 xl:w-[250px]"
+          />
+
+          <div className="relative z-10 mx-auto w-full max-w-[1201px]">
+            <h2 className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[48px] lg:text-[56px] lg:leading-[60px]">
+              Frequently asked questions
+            </h2>
+            <p className="mt-3 text-[17px] leading-7 text-[#6b665f] lg:text-[19px]">
+              What link owners ask us.
+            </p>
+            <Faq />
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border">
-        <div className="mx-auto w-full max-w-6xl px-6 py-12 lg:px-8">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
-            <div>
-              <Link href="/" className="flex items-center gap-2 font-heading font-semibold">
-                <span className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-                  <Link2Icon className="size-3.5" />
-                </span>
-                Shortie
-              </Link>
-              <p className="mt-3 max-w-xs text-sm text-pretty text-muted-foreground">
-                Short links with click analytics. Built on Go and Postgres, with no
-                tracking script to install.
+      {/* FOOTER */}
+      <footer className="relative z-10 mt-24 lg:mt-40">
+        <div className="relative min-h-[1020px] overflow-hidden sm:min-h-[1200px] lg:min-h-[1420px]">
+          <Image
+            src="/footer.png"
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover object-bottom"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[760px] bg-[linear-gradient(180deg,rgba(27,40,32,0)_0%,rgba(27,40,32,0.45)_32%,rgba(27,40,32,0.78)_68%,rgba(27,40,32,0.9)_100%)] sm:h-[520px]"
+          />
+
+          <div className="relative flex min-h-[1020px] flex-col px-4 pt-20 pb-6 sm:min-h-[1200px] sm:px-8 sm:pt-28 lg:min-h-[1620px] lg:px-8 lg:pt-[300px] lg:pb-9">
+            <div className="mx-auto flex w-full max-w-[860px] flex-col items-center text-center">
+              <h2 className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] text-balance sm:text-[50px] lg:text-[60px] lg:leading-[64px]">
+                See your clicks
+                <br />
+                <em className="italic">as soon as they land.</em>
+              </h2>
+              <p className="mt-7 max-w-[560px] text-[16px] leading-[1.6] text-pretty text-[#4a453d] sm:text-[18px] sm:leading-[27px]">
+                Short links are public. Open one here to see where it goes. Then create your own:
+                pick a destination, pick a slug, and the count starts with the first person who
+                follows it. A link that misbehaves can be reported without an account.
               </p>
-              <p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground">
-                <ShieldCheckIcon className="size-3.5" />
-                Reports reviewed by a human
-              </p>
+              <div className="mt-9 w-full">
+                <LinkForm
+                  microcopy={
+                    <>
+                      Opening a link needs no account.{" "}
+                      <Link
+                        href="/signup"
+                        className="font-medium text-[#2b2927] underline underline-offset-2"
+                      >
+                        Creating one takes an email.
+                      </Link>
+                    </>
+                  }
+                />
+              </div>
             </div>
 
-            {footerColumns.map((column) => (
-              <nav key={column.title} aria-label={column.title}>
-                <p className="text-xs font-medium text-muted-foreground">
-                  {column.title}
-                </p>
-                <ul className="mt-3 space-y-2 text-sm">
-                  {column.links.map((link) => (
-                    <li key={link.href}>
-                      <Link
-                        href={link.href}
-                        className="text-muted-foreground transition-colors hover:text-foreground"
-                      >
-                        {link.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-          </div>
+            <div className="mx-auto mt-auto w-full max-w-[1201px] pt-24 lg:pt-0">
+              <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
+                <div className="lg:flex-1">
+                  <p className="landing-display text-[36px] leading-none text-[#f2efe5] italic">
+                    Shortie
+                  </p>
+                  <p className="mt-3 text-[13.5px] text-[#f2efe5]/90">
+                    Short links with click analytics.
+                  </p>
+                </div>
 
-          <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <p>© 2026 Shortie</p>
-            <p className="flex items-center gap-1.5">
-              <QrCodeIcon className="size-3.5" />
-              Human clicks only. Crawlers are filtered.
-            </p>
+                <div className="flex gap-12 sm:gap-16 lg:gap-10">
+                  {footerColumns.map((column) => (
+                    <nav key={column.title} aria-label={column.title} className="lg:w-[200px] lg:shrink-0">
+                      <p className="landing-display text-[20px] leading-6 text-[#f2efe5]">
+                        {column.title}
+                      </p>
+                      <ul className="mt-3 space-y-3 text-[13.5px]">
+                        {column.links.map((link) => (
+                          <li key={link.href}>
+                            <Link
+                              href={link.href}
+                              className={cn(
+                                "text-[#f2efe5] transition-opacity hover:opacity-70",
+                                focus
+                              )}
+                            >
+                              {link.label}
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </nav>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-col gap-3 border-t border-[#f2efe5]/25 pt-6 text-[13.5px] text-[#f2efe5] sm:flex-row sm:items-center sm:justify-between">
+                <p>© 2026 Shortie</p>
+                <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                  <li>
+                    <Link href="#how" className={cn("transition-colors hover:text-[#f2efe5]", focus)}>
+                      How it works
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/report" className={cn("transition-colors hover:text-[#f2efe5]", focus)}>
+                      Report abuse
+                    </Link>
+                  </li>
+                  <li>
+                    <Link
+                      href="/dashboard/safety"
+                      className={cn("transition-colors hover:text-[#f2efe5]", focus)}
+                    >
+                      Safety
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
           </div>
         </div>
       </footer>

@@ -30,9 +30,7 @@ const destinations = [
   { title: "Settings", url: "/dashboard/settings", icon: Settings2Icon },
 ]
 
-type Results =
-  | { key: string; links: Link[] }
-  | { key: string; error: string }
+type Results = { key: string; links: Link[] } | { key: string; error: string }
 
 const DEBOUNCE_MS = 200
 
@@ -44,7 +42,10 @@ export function CommandPalette() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() === "k" && (event.metaKey || event.ctrlKey)) {
+      if (
+        event.key?.toLowerCase() === "k" &&
+        (event.metaKey || event.ctrlKey)
+      ) {
         event.preventDefault()
         setOpen((value) => !value)
       }
@@ -121,7 +122,8 @@ export function CommandPalette() {
         />
         <CommandList>
           <CommandEmpty>
-            {searchError || (query.trim() ? "No links found." : "Start typing…")}
+            {searchError ||
+              (query.trim() ? "No links found." : "Start typing…")}
           </CommandEmpty>
           {/* Pages never match the search, so they would keep the highlight on
               the first page while the user is looking for a link. They only

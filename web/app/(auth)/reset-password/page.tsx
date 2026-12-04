@@ -13,7 +13,7 @@ export default async function ResetPasswordPage({
   const { token } = await searchParams
 
   return (
-    <div className="w-full max-w-sm md:max-w-4xl">
+    <div className="w-full max-w-sm">
       <AuthCard>
         {token ? (
           <>

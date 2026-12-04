@@ -48,7 +48,7 @@ export function LoginForm({ next }: { next: string }) {
   }
 
   return (
-    <AuthCard>
+    <AuthCard panel>
       <form onSubmit={onSubmit}>
         <FieldGroup>
           <div className="flex flex-col items-center gap-2 text-center">

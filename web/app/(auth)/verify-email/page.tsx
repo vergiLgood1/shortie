@@ -16,7 +16,7 @@ export default async function VerifyEmailPage({
   // that prefetches links burn it before the person opens the message, so the
   // click is an explicit action in the browser.
   return (
-    <div className="w-full max-w-sm md:max-w-4xl">
+    <div className="w-full max-w-sm">
       <AuthCard>
         {token ? (
           <VerifyEmailForm token={token} />

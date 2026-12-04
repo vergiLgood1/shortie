@@ -44,7 +44,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <p className="text-sm" role="status">
           Password changed. Every old session was signed out.
         </p>
-        <Button render={<Link href="/login" />}>Sign in</Button>
+        <Button nativeButton={false} render={<Link href="/login" />}>
+          Sign in
+        </Button>
       </div>
     )
   }
@@ -63,13 +65,13 @@ export function ResetPasswordForm({ token }: { token: string }) {
           autoComplete="new-password"
           aria-describedby="password-hint"
         />
-        <p id="password-hint" className="text-muted-foreground text-xs">
+        <p id="password-hint" className="text-xs text-muted-foreground">
           At least 12 characters.
         </p>
       </div>
 
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
@@ -77,7 +79,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Set new password"}
       </Button>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-center text-xs text-muted-foreground">
         Link already used or expired?{" "}
         <Link
           href="/forgot-password"

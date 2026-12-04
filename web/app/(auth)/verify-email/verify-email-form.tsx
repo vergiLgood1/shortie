@@ -29,9 +29,12 @@ export function VerifyEmailForm({ token }: { token: string }) {
   async function confirm() {
     setPending(true)
 
-    const res = await fetch("/api/auth/verify?token=" + encodeURIComponent(token), {
-      headers: { accept: "application/json" },
-    })
+    const res = await fetch(
+      "/api/auth/verify?token=" + encodeURIComponent(token),
+      {
+        headers: { accept: "application/json" },
+      }
+    )
 
     if (res.ok) {
       setOutcome("verified")
@@ -52,14 +55,20 @@ export function VerifyEmailForm({ token }: { token: string }) {
     const { title, body } = copy[outcome]
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col items-center gap-2 text-center">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-          <p className="text-muted-foreground text-sm">{body}</p>
+          <p className="text-sm text-muted-foreground">{body}</p>
         </div>
         {outcome === "verified" ? (
-          <Button render={<Link href="/dashboard" />}>Go to the dashboard</Button>
+          <Button nativeButton={false} render={<Link href="/dashboard" />}>
+            Go to the dashboard
+          </Button>
         ) : (
-          <Button variant="outline" render={<Link href="/login" />}>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href="/login" />}
+          >
             Sign in
           </Button>
         )}
@@ -69,18 +78,23 @@ export function VerifyEmailForm({ token }: { token: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Confirm your email</h1>
-        <p className="text-muted-foreground text-sm">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Confirm your email
+        </h1>
+        <p className="text-sm text-muted-foreground">
           One click and this address is confirmed. The link works once.
         </p>
       </div>
       <Button onClick={confirm} disabled={pending}>
         {pending ? "Confirming..." : "Confirm this address"}
       </Button>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-center text-xs text-muted-foreground">
         Link already used or expired?{" "}
-        <Link href="/login" className="text-foreground underline underline-offset-4">
+        <Link
+          href="/login"
+          className="text-foreground underline underline-offset-4"
+        >
           Sign in
         </Link>{" "}
         and request a new one from the dashboard.

@@ -36,9 +36,9 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <p className="text-sm" role="status">
-        If that address exists, a reset link is on its way. It works once and expires in
-        one hour.
+      <p className="text-center text-sm" role="status">
+        If that address exists, a reset link is on its way. It works once and
+        expires in one hour.
       </p>
     )
   }
@@ -58,7 +58,7 @@ export function ForgotPasswordForm() {
       </div>
 
       {error ? (
-        <p role="alert" className="text-destructive text-sm">
+        <p role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}

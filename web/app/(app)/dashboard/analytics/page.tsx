@@ -72,7 +72,7 @@ function NoLinks() {
           </CardDescription>
         </CardHeader>
         <CardFooter>
-          <Button variant="outline" render={<Link href="/dashboard" />}>
+          <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
             Back to the overview
           </Button>
         </CardFooter>
@@ -108,7 +108,7 @@ function LinkNotFound() {
           </CardDescription>
         </CardHeader>
         <CardFooter>
-          <Button variant="outline" render={<Link href="/dashboard" />}>
+          <Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>
             Back to the overview
           </Button>
         </CardFooter>

@@ -1,15 +1,33 @@
-export default function AuthLayout({ children }: { children: React.ReactNode }) {
+import Image from "next/image"
+import Link from "next/link"
+
+import { BrandMark } from "@/components/brand/mark"
+
+export default function AuthLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-6">
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-medium tracking-wide text-muted-foreground uppercase">
-            Shortie
-          </p>
-          <p className="text-muted-foreground text-sm">
-            Short links with the clicks that come back.
-          </p>
-        </div>
+    <main className="relative flex min-h-svh flex-col items-center justify-center overflow-hidden p-6 md:p-10">
+      <Image
+        src="/village.jpeg"
+        alt=""
+        fill
+        priority
+        sizes="100vw"
+        className="object-cover object-center"
+      />
+      <div className="absolute inset-0 bg-background/70" />
+
+      <div className="relative z-10 flex w-full flex-col items-center gap-6">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <BrandMark className="size-8" />
+          <span className="text-base font-semibold">Shortie</span>
+        </Link>
         {children}
       </div>
     </main>

@@ -185,7 +185,8 @@ bun run build
 ## Operator commands
 
 Takedown, click reconciliation, abuse reports, and salt rotation are documented
-in [infra/RUNBOOK.md](infra/RUNBOOK.md).
+in [infra/RUNBOOK.md](infra/RUNBOOK.md). First-time hosting setup, environment
+variables, DNS, and Cloudflare rules are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Measured
 

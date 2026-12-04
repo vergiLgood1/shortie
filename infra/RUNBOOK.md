@@ -14,9 +14,13 @@ command or an environment change; there is no admin web route.
 | `MIGRATE_ON_START` | no | `true` only on a deploy that ships a migration |
 | `RESEND_API_KEY`, `FROM_EMAIL` | no | without them verification and reset links are logged instead of mailed |
 
-The web process refuses to start without `DATABASE_URL`, `IP_SALT`, and a
+The API process refuses to start without `DATABASE_URL`, `IP_SALT`, and a
 valid `BASE_URL`; `ORIGIN_SECRET` is also required unless `BASE_URL` points at
 localhost.
+
+The web app (Vercel) needs only `API_URL` and the same `ORIGIN_SECRET`. The full
+first-time setup, DNS records, and Cloudflare rules are in
+[docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).
 
 ## Security limits
 
@@ -58,10 +62,12 @@ which makes the verified-email requirement for link creation a dead end.
 
 ## Deploy
 
-1. Push to `main`. CI runs vet, staticcheck, `go test -race`, and a Docker build.
-2. The deploy job calls the Render deploy hook. Nothing else deploys. If the
-   `RENDER_DEPLOY_HOOK_URL` secret is unset the job logs a skip and stays green,
-   so CI passes before the Render service exists.
+1. Push to `main`. CI runs vet, staticcheck, govulncheck, `go test -race`, the
+   Docker build, and the web typecheck/lint/build.
+2. The deploy job calls the Render deploy hook. Nothing else deploys the API. If
+   the `RENDER_DEPLOY_HOOK_URL` secret is unset the job logs a skip and stays
+   green, so CI passes before the Render service exists. Vercel deploys the web
+   app from the same push through its Git integration.
 3. Watch `/health` until it answers `{"status":"ok"}`. The endpoint never touches
    the database, so it stays green while Neon wakes up.
 4. If the release ships a migration, set `MIGRATE_ON_START=true` for that deploy
@@ -70,8 +76,8 @@ which makes the verified-email requirement for link creation a dead end.
 ## Rollback
 
 Render keeps previous deploys. Pick the last green one in the dashboard and
-redeploy it, then confirm `/health`. Database migrations are forward-only: a
-rollback that crosses a migration needs a matching down migration.
+redeploy it, then confirm `/health`. A rollback that crosses a migration needs a
+matching down migration. On Vercel, promote the previous deployment.
 
 ## Rotate `IP_SALT`
 

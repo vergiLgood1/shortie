@@ -46,8 +46,28 @@ jobs:
       - name: Build image
         run: docker build -f infra/Dockerfile -t shortie:ci ./api
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - name: Install
+        working-directory: web
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        working-directory: web
+        run: bun run typecheck
+      - name: Lint
+        working-directory: web
+        run: bun run lint
+      # No environment: every dashboard page is dynamic, so the build never
+      # reaches the API.
+      - name: Build
+        working-directory: web
+        run: bun run build
+
   deploy:
-    needs: test
+    needs: [test, web]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:

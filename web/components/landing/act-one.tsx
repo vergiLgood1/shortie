@@ -1,19 +1,30 @@
 "use client"
 
+import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { GaugeIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
-import { useEffect, useRef } from "react"
+import { useRef } from "react"
 
 import { ClickDial, DIAL_TOTAL } from "@/components/landing/click-dial"
-import { focus, primaryCta, quietCta } from "@/components/landing/landing-styles"
+import {
+  focus,
+  primaryCta,
+  quietCta,
+} from "@/components/landing/landing-styles"
 import { LinkForm } from "@/components/landing/link-form"
-import { DESKTOP_QUERY, MOBILE_QUERY, REDUCED_MOTION_QUERY, REVEAL, SCRUB } from "@/lib/motion"
+import {
+  DESKTOP_QUERY,
+  MOBILE_QUERY,
+  REDUCED_MOTION_QUERY,
+  REVEAL,
+  SCRUB,
+} from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const recordRows = [
   {
@@ -49,6 +60,7 @@ const recordRows = [
 ]
 
 export function ActOne() {
+  const containerRef = useRef<HTMLDivElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
   const showcaseRef = useRef<HTMLElement>(null)
@@ -56,121 +68,134 @@ export function ActOne() {
   const cloneRef = useRef<HTMLDivElement>(null)
   const dialRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const mm = gsap.matchMedia()
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
 
-    mm.add(
-      {
-        desktop: DESKTOP_QUERY,
-        mobile: MOBILE_QUERY,
-        reduce: REDUCED_MOTION_QUERY,
-      },
-      (ctx) => {
-        const { desktop, reduce } = ctx.conditions as {
-          desktop: boolean
-          reduce: boolean
-        }
-        if (reduce) return
-
-        const dial = dialRef.current
-        const totalEl = dial?.querySelector<HTMLElement>("[data-dial-total]")
-        const lines = dial ? gsap.utils.toArray<SVGPathElement>("[data-dial-line]", dial) : []
-
-        // The fill's opacity is a plain fade; the day's value stays in the
-        // segment's stroke-opacity attribute, so the encoding survives the tween.
-        const fillLines = (duration: number, stagger: number) => ({
-          opacity: 1,
-          ease: "none",
-          duration,
-          stagger,
-        })
-
-        gsap.set(lines, { opacity: 0 })
-
-        const counter = { value: 0 }
-        if (totalEl) totalEl.textContent = "0"
-
-        const countTo = (duration: number) => ({
-          value: DIAL_TOTAL,
-          snap: { value: 1 },
-          ease: "none",
-          duration,
-          onUpdate: () => {
-            if (totalEl) totalEl.textContent = Math.round(counter.value).toLocaleString("en-US")
-          },
-        })
-
-        if (desktop) {
-          const placeClone = (progress: number) => {
-            if (!formRef.current || !slugRef.current || !cloneRef.current) return
-            const from = formRef.current.getBoundingClientRect()
-            const to = slugRef.current.getBoundingClientRect()
-            const sx = from.left + from.width / 2
-            const sy = from.top + from.height / 2
-            const tx = to.left + to.width / 2
-            const ty = to.top + to.height / 2
-            const arc = Math.sin(progress * Math.PI) * 60
-            gsap.set(cloneRef.current, {
-              xPercent: -50,
-              yPercent: -50,
-              x: sx + (tx - sx) * progress,
-              y: sy + (ty - sy) * progress - arc,
-              opacity: progress > 0.03 && progress < 0.94 ? 1 : 0,
-            })
+      mm.add(
+        {
+          desktop: DESKTOP_QUERY,
+          mobile: MOBILE_QUERY,
+          reduce: REDUCED_MOTION_QUERY,
+        },
+        (ctx) => {
+          const { desktop, reduce } = ctx.conditions as {
+            desktop: boolean
+            reduce: boolean
           }
+          if (reduce) return
 
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: showcaseRef.current,
-              start: "top 75%",
-              end: "top 20%",
-              scrub: SCRUB,
-              invalidateOnRefresh: true,
-              onUpdate: (self) => placeClone(self.progress),
+          const dial = dialRef.current
+          const totalEl = dial?.querySelector<HTMLElement>("[data-dial-total]")
+          const lines = dial
+            ? gsap.utils.toArray<SVGPathElement>("[data-dial-line]", dial)
+            : []
+
+          // The fill's opacity is a plain fade; the day's value stays in the
+          // segment's stroke-opacity attribute, so the encoding survives the tween.
+          const fillLines = (duration: number, stagger: number) => ({
+            opacity: 1,
+            ease: "none",
+            duration,
+            stagger,
+          })
+
+          gsap.set(lines, { opacity: 0 })
+
+          const counter = { value: 0 }
+          if (totalEl) totalEl.textContent = "0"
+
+          const countTo = (duration: number) => ({
+            value: DIAL_TOTAL,
+            snap: { value: 1 },
+            ease: "none",
+            duration,
+            onUpdate: () => {
+              if (totalEl)
+                totalEl.textContent = Math.round(counter.value).toLocaleString(
+                  "en-US"
+                )
             },
           })
 
-          tl.to(copyRef.current, { y: -32, autoAlpha: 0, ease: "none", duration: 0.55 }, 0)
-          tl.to(lines, fillLines(0.2, 0.01), 0.55)
-          tl.to(counter, countTo(0.45), 0.55)
-        } else {
-          const tl = gsap.timeline({
-            scrollTrigger: {
-              trigger: showcaseRef.current,
-              start: "top 85%",
-              once: true,
-            },
-          })
+          if (desktop) {
+            const placeClone = (progress: number) => {
+              if (!formRef.current || !slugRef.current || !cloneRef.current)
+                return
+              const from = formRef.current.getBoundingClientRect()
+              const to = slugRef.current.getBoundingClientRect()
+              const sx = from.left + from.width / 2
+              const sy = from.top + from.height / 2
+              const tx = to.left + to.width / 2
+              const ty = to.top + to.height / 2
+              const arc = Math.sin(progress * Math.PI) * 60
+              gsap.set(cloneRef.current, {
+                xPercent: -50,
+                yPercent: -50,
+                x: sx + (tx - sx) * progress,
+                y: sy + (ty - sy) * progress - arc,
+                opacity: progress > 0.03 && progress < 0.94 ? 1 : 0,
+              })
+            }
 
-          tl.from(showcaseRef.current, {
-            y: REVEAL.distance,
-            opacity: 0,
-            duration: REVEAL.duration,
-            ease: REVEAL.ease,
-          })
-            .to(lines, fillLines(0.4, 0.015), 0)
-            .to(counter, countTo(0.8), 0)
+            const tl = gsap.timeline({
+              scrollTrigger: {
+                trigger: showcaseRef.current,
+                start: "top 75%",
+                end: "top 20%",
+                scrub: SCRUB,
+                invalidateOnRefresh: true,
+                onUpdate: (self) => placeClone(self.progress),
+              },
+            })
+
+            tl.to(
+              copyRef.current,
+              { y: -32, autoAlpha: 0, ease: "none", duration: 0.55 },
+              0
+            )
+            tl.to(lines, fillLines(0.2, 0.01), 0.55)
+            tl.to(counter, countTo(0.45), 0.55)
+          } else {
+            const tl = gsap.timeline({
+              scrollTrigger: {
+                trigger: showcaseRef.current,
+                start: "top 85%",
+                once: true,
+              },
+            })
+
+            tl.from(showcaseRef.current, {
+              y: REVEAL.distance,
+              opacity: 0,
+              duration: REVEAL.duration,
+              ease: REVEAL.ease,
+            })
+              .to(lines, fillLines(0.4, 0.015), 0)
+              .to(counter, countTo(0.8), 0)
+          }
         }
+      )
+
+      let cancelled = false
+      const refresh = () => {
+        if (!cancelled) ScrollTrigger.refresh()
       }
-    )
 
-    let cancelled = false
-    const refresh = () => {
-      if (!cancelled) ScrollTrigger.refresh()
-    }
+      document.fonts?.ready.then(refresh)
+      window.addEventListener("load", refresh, { once: true })
 
-    document.fonts?.ready.then(refresh)
-    window.addEventListener("load", refresh, { once: true })
-
-    return () => {
-      cancelled = true
-      window.removeEventListener("load", refresh)
-      mm.revert()
-    }
-  }, [])
+      return () => {
+        cancelled = true
+        window.removeEventListener("load", refresh)
+        mm.revert()
+      }
+    },
+    { scope: containerRef }
+  )
 
   return (
-    <div className="relative">
+    <div ref={containerRef} className="relative">
       {/* HERO SECTION */}
       <section className="relative pt-10 sm:pt-14 lg:sticky lg:top-0 lg:z-0 lg:pt-[62px]">
         <Image
@@ -189,7 +214,7 @@ export function ActOne() {
           width={416}
           height={874}
           loading="eager"
-          className="pointer-events-none absolute -bottom-20 -right-10 z-0 block w-[130px] opacity-75 select-none sm:-bottom-36 sm:-right-12 sm:w-[195px] sm:opacity-90 lg:-bottom-80 lg:-right-14 lg:w-[310px] lg:opacity-100 xl:right-0 xl:w-[350px]"
+          className="pointer-events-none absolute -right-10 -bottom-20 z-0 block w-[130px] opacity-75 select-none sm:-right-12 sm:-bottom-36 sm:w-[195px] sm:opacity-90 lg:-right-14 lg:-bottom-80 lg:w-[310px] lg:opacity-100 xl:right-0 xl:w-[350px]"
         />
 
         <div
@@ -208,9 +233,9 @@ export function ActOne() {
           </h1>
 
           <p className="mt-6 max-w-[640px] text-[15px] leading-[1.6] text-pretty text-[#6b665f] sm:mt-[30px] sm:text-[20px] sm:leading-7">
-            A short link hides where it goes and who followed it. Shortie shows the count, the
-            device, and the country, read once at the redirect, with no script on the page you send
-            people to.
+            A short link hides where it goes and who followed it. Shortie shows
+            the count, the device, and the country, read once at the redirect,
+            with no script on the page you send people to.
           </p>
 
           <div ref={formRef} className="mt-8 w-full sm:mt-[34px]">
@@ -246,12 +271,18 @@ export function ActOne() {
             <div className="flex flex-col rounded-[24px] bg-[#fcfbf4] p-6 shadow-[0_30px_80px_-30px_rgba(43,41,39,0.4)] sm:p-[28px_30px_26px]">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-[13.5px] text-[#6b665f]">Sample link</p>
-                <p ref={slugRef} className="font-mono text-[13px] text-[#2b2927]">
+                <p
+                  ref={slugRef}
+                  className="font-mono text-[13px] text-[#2b2927]"
+                >
                   /spring-sale
                 </p>
               </div>
 
-              <div ref={dialRef} className="mt-4 flex flex-1 items-center justify-center lg:mt-0">
+              <div
+                ref={dialRef}
+                className="mt-4 flex flex-1 items-center justify-center lg:mt-0"
+              >
                 <ClickDial />
               </div>
 
@@ -283,7 +314,9 @@ export function ActOne() {
                 >
                   <div className="min-w-0 flex-1">
                     <p className="text-[15px] font-medium">{row.title}</p>
-                    <p className="mt-1 text-[13px] leading-[18px] text-[#6b665f]">{row.body}</p>
+                    <p className="mt-1 text-[13px] leading-[18px] text-[#6b665f]">
+                      {row.body}
+                    </p>
                   </div>
                   <p className="shrink-0 pt-0.5 text-[10px] font-medium tracking-[0.12em] text-[#6b665f] uppercase">
                     {row.status}
@@ -292,9 +325,11 @@ export function ActOne() {
               ))}
             </ul>
 
-            <div className="mt-7 flPreloaderex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between lg:col-span-2 lg:mt-2">
+            <div className="mt-7 flex gap-5 sm:flex-row sm:items-center sm:justify-between lg:col-span-2 lg:mt-2">
               <div>
-                <p className="text-[18px] font-medium">Want the same for your links?</p>
+                <p className="text-[18px] font-medium">
+                  Want the same for your links?
+                </p>
                 <p className="mt-1 text-[14px] leading-5 text-[#6b665f]">
                   Create an account, pick a slug, and the table fills in.
                 </p>

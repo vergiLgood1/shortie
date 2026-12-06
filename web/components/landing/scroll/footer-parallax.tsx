@@ -1,40 +1,44 @@
 "use client"
 
+import { useGSAP } from "@gsap/react"
 import Image from "next/image"
-import { useEffect, useRef, type ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 import { SCRUB } from "@/lib/motion"
 
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 export function FooterParallax({ children }: { children: ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null)
   const imageRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    const mm = gsap.matchMedia()
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
 
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      gsap.fromTo(
-        imageRef.current,
-        { yPercent: -4 },
-        {
-          yPercent: 4,
-          ease: "none",
-          scrollTrigger: {
-            trigger: stageRef.current,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: SCRUB,
-          },
-        }
-      )
-    })
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          imageRef.current,
+          { yPercent: -4 },
+          {
+            yPercent: 4,
+            ease: "none",
+            scrollTrigger: {
+              trigger: stageRef.current,
+              start: "top bottom",
+              end: "bottom top",
+              scrub: SCRUB,
+            },
+          }
+        )
+      })
 
-    return () => mm.revert()
-  }, [])
+      return () => mm.revert()
+    },
+    { scope: stageRef }
+  )
 
   return (
     <div

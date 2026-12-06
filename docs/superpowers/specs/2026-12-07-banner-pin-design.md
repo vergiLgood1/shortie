@@ -3,6 +3,13 @@
 Date: 2026-12-07
 Status: implemented
 
+Addendum 2026-12-07: `@gsap/react` is now a dependency. Every landing motion
+island uses `useGSAP` with a `scope` ref instead of `useEffect` plus manual
+`matchMedia().revert()`; behaviour is unchanged. Words are dimmed with
+`gsap.set` before the scrub: a staggered `fromTo` only writes its start value as
+the playhead reaches each word, which left unreached words at full opacity on
+the first pass.
+
 ## Intent
 
 Act two (the `pen.png` banner) is the one full-bleed image on the landing page,
@@ -49,14 +56,14 @@ The user picked approach A (card holds in place) over B (full-bleed takeover).
 Desktop, motion allowed:
 
 ```
-section   margin-top 160px, height 170svh, no top padding
+section   margin-top 176px, height 170svh, no top padding
   stage   position sticky, top 0, height 100svh,
           padding 84px 0 24px, flex, items-center
     card  h-full, max-height 912px (radius, overlay, text unchanged)
 ```
 
 The hold is the difference between the section and the stage: `170svh - 100svh
-= 70svh` of scroll (630px on a 900px viewport). The card is `792px` tall at that
+= 70svh` of scroll (630px on a 900px viewport). The card is `790px` tall at that
 viewport instead of today's `912px`, because it now has to fit under the header;
 on tall screens it stops at `912px`.
 
@@ -66,7 +73,7 @@ bottom"`, `scrub: 1`:
 | target | from | to |
 |---|---|---|
 | image wrapper | `scale: 1` | `scale: 1.12`, ease none |
-| word spans | `opacity: 0.18` | `opacity: 1`, ease none, stagger `0.02` |
+| word spans | `opacity: 0.18` (set on every word before the scrub) | `opacity: 1`, ease none, one `0.035` step per word, each word `0.035` long |
 
 The timeline range equals the hold exactly, so the zoom reaches `1.12` at the
 moment the card releases and stays there as it scrolls away. Scrolling back up

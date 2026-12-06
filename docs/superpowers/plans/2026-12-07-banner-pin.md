@@ -101,6 +101,11 @@ export function BannerScroll() {
 
         const nodes = gsap.utils.toArray<HTMLElement>("[data-word]", textRef.current)
 
+        // Set every word dim up front. A staggered fromTo only writes start
+        // values as the playhead reaches each word, so words ahead of it stay
+        // fully lit on the first pass.
+        gsap.set(nodes, { opacity: 0.18 })
+
         if (desktop) {
           gsap
             .timeline({
@@ -118,28 +123,23 @@ export function BannerScroll() {
               { scale: 1.12, ease: "none", duration: 1 },
               0
             )
-            .fromTo(
+            .to(
               nodes,
-              { opacity: 0.18 },
               { opacity: 1, ease: "none", duration: 1, stagger: 0.02 },
               0
             )
         } else {
-          gsap.fromTo(
-            nodes,
-            { opacity: 0.18 },
-            {
-              opacity: 1,
-              ease: "none",
-              stagger: 0.05,
-              scrollTrigger: {
-                trigger: textRef.current,
-                start: "top 78%",
-                end: "bottom 45%",
-                scrub: SCRUB,
-              },
-            }
-          )
+          gsap.to(nodes, {
+            opacity: 1,
+            ease: "none",
+            stagger: 0.05,
+            scrollTrigger: {
+              trigger: textRef.current,
+              start: "top 78%",
+              end: "bottom 45%",
+              scrub: SCRUB,
+            },
+          })
         }
       }
     )
@@ -184,7 +184,7 @@ export function BannerScroll() {
 }
 ```
 
-Note: at `lg` the section swaps top padding for `mt-40` (same 160px gap) and adds `170svh` only when motion is allowed; the reduced-motion desktop keeps `lg:h-[912px]` on the card and no extra height.
+Note: at `lg` the section swaps top padding for `mt-40` (same 176px gap) and adds `170svh` only when motion is allowed; the reduced-motion desktop keeps `lg:h-[912px]` on the card and no extra height.
 
 - [ ] **Step 3: Rewire the page and delete the old component**
 
@@ -221,7 +221,7 @@ const read = () => ({
 });
 ```
 
-Scroll to `top`, `top + hold / 2`, `top + hold` with `behavior: "instant"`, waiting ~1.6s after each (scrub lag). Expected: `stage` `sticky`; `cardTop` 84 at all three; `cardHeight` 792; `scale` 1.000 → ≈1.060 → 1.120; word opacities rise from 0.18 toward 1; `overflowX` 0.
+Scroll to `top`, `top + hold / 2`, `top + hold` with `behavior: "instant"`, waiting ~1.6s after each (scrub lag). Expected: `stage` `sticky`; `cardTop` 84 at all three; `cardHeight` 790; `scale` 1.000 → ≈1.060 → 1.120; word opacities rise from 0.18 toward 1; `overflowX` 0.
 
 - [ ] **Step 6: Verify release, reverse, and the FAQ anchor**
 

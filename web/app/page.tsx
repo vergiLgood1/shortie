@@ -6,6 +6,7 @@ import { ActOne } from "@/components/landing/act-one"
 import { Faq } from "@/components/landing/faq"
 import { focus, primaryCta } from "@/components/landing/landing-styles"
 import { LinkForm } from "@/components/landing/link-form"
+import { FooterParallax } from "@/components/landing/scroll/footer-parallax"
 import { WordReveal } from "@/components/landing/scroll/word-reveal"
 import { SiteHeader } from "@/components/landing/site-header"
 import { cn } from "@/lib/utils"
@@ -178,14 +179,7 @@ export default function Page() {
 
       {/* FOOTER */}
       <footer className="relative z-10 mt-24 lg:mt-40">
-        <div className="relative min-h-[1020px] overflow-hidden sm:min-h-[1200px] lg:min-h-[1420px]">
-          <Image
-            src="/footer.png"
-            alt=""
-            fill
-            sizes="100vw"
-            className="object-cover object-bottom"
-          />
+        <FooterParallax>
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-[760px] bg-[linear-gradient(180deg,rgba(27,40,32,0)_0%,rgba(27,40,32,0.45)_32%,rgba(27,40,32,0.78)_68%,rgba(27,40,32,0.9)_100%)] sm:h-[520px]"
@@ -282,7 +276,7 @@ export default function Page() {
               </div>
             </div>
           </div>
-        </div>
+        </FooterParallax>
       </footer>
     </div>
   )

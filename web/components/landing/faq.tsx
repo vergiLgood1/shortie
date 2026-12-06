@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { useId, useRef, useState } from "react"
 import Link from "next/link"
 
-import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, REVEAL } from "@/lib/motion"
+import { REVEAL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -67,8 +67,6 @@ export function Faq() {
   const rootRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const subtitleRef = useRef<HTMLParagraphElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const shown = useRef<number | null>(null)
 
   useGSAP(
     () => {
@@ -127,28 +125,6 @@ export function Faq() {
       }
     },
     { scope: rootRef }
-  )
-
-  useGSAP(
-    () => {
-      if (shown.current === active) return
-      const first = shown.current === null
-      shown.current = active
-      if (first) return
-      if (
-        !panelRef.current ||
-        !window.matchMedia(DESKTOP_QUERY).matches ||
-        window.matchMedia(REDUCED_MOTION_QUERY).matches
-      ) {
-        return
-      }
-      gsap.fromTo(
-        panelRef.current,
-        { opacity: 0, y: 8 },
-        { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }
-      )
-    },
-    { dependencies: [active], scope: rootRef }
   )
 
   return (
@@ -211,8 +187,24 @@ export function Faq() {
           })}
         </ul>
 
-        <div ref={panelRef} id={`${base}-panel`} className="hidden lg:block">
-          <Answer index={active} />
+        <div className="hidden lg:grid">
+          {items.map((item, index) => {
+            const current = index === active
+            return (
+              <div
+                key={item.question}
+                id={`${base}-panel-${index}`}
+                aria-hidden={!current}
+                inert={!current}
+                className={cn(
+                  "col-start-1 row-start-1 motion-safe:transition-opacity motion-safe:duration-150",
+                  current ? "opacity-100" : "pointer-events-none opacity-0"
+                )}
+              >
+                <Answer index={index} />
+              </div>
+            )
+          })}
         </div>
       </div>
     </div>

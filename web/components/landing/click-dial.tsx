@@ -8,6 +8,8 @@ const max = Math.max(...days)
 const center = 190
 const innerRadius = 150
 
+export const DIAL_TOTAL = total
+
 export function ClickDial() {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[300px] lg:max-w-[380px]">
@@ -27,6 +29,7 @@ export function ClickDial() {
           return (
             <line
               key={index}
+              data-dial-line
               x1={x1}
               y1={y1}
               x2={x2}
@@ -41,7 +44,7 @@ export function ClickDial() {
 
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <p className="landing-display text-[64px] leading-none tracking-[-0.02em] tabular-nums sm:text-[76px] lg:text-[92px]">
-          {total.toLocaleString("en-US")}
+          <span data-dial-total>{total.toLocaleString("en-US")}</span>
         </p>
         <p className="mt-3 text-[10px] font-medium tracking-[0.16em] text-[#6b665f] uppercase">
           Clicks · 30 days

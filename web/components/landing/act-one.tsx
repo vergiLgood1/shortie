@@ -1,11 +1,11 @@
 "use client"
 
+import { gsap } from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { GaugeIcon } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useRef } from "react"
-import { gsap } from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 import { ClickDial, DIAL_TOTAL } from "@/components/landing/click-dial"
 import { focus, primaryCta, quietCta } from "@/components/landing/landing-styles"
@@ -75,7 +75,7 @@ export function ActOne() {
 
         const dial = dialRef.current
         const totalEl = dial?.querySelector<HTMLElement>("[data-dial-total]")
-        const lines = dial ? gsap.utils.toArray<SVGLineElement>("[data-dial-line]", dial) : []
+        const lines = dial ? gsap.utils.toArray<SVGPathElement>("[data-dial-line]", dial) : []
 
         lines.forEach((line) => {
           const length = line.getTotalLength()
@@ -316,7 +316,7 @@ export function ActOne() {
               ))}
             </ul>
 
-            <div className="mt-7 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between lg:col-span-2 lg:mt-2">
+            <div className="mt-7 flPreloaderex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between lg:col-span-2 lg:mt-2">
               <div>
                 <p className="text-[18px] font-medium">Want the same for your links?</p>
                 <p className="mt-1 text-[14px] leading-5 text-[#6b665f]">
@@ -335,14 +335,6 @@ export function ActOne() {
           </div>
         </div>
       </section>
-
-      <div
-        ref={cloneRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 z-40 rounded-lg bg-[#fcfbf4] px-2.5 py-1 font-mono text-[13px] text-[#2b2927] opacity-0 shadow-[0_14px_40px_-22px_rgba(43,41,39,0.45)] ring-1 ring-[#2b2927]/10 select-none"
-      >
-        /spring-sale
-      </div>
     </div>
   )
 }

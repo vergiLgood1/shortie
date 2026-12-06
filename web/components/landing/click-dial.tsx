@@ -8,6 +8,10 @@ const max = Math.max(...days)
 const center = 190
 const innerRadius = 150
 
+// Node and the browser disagree on the last digit of Math.cos/Math.sin, which
+// would surface as a hydration mismatch. Two decimals is far below one pixel.
+const round = (value: number) => Number(value.toFixed(2))
+
 export const DIAL_TOTAL = total
 
 export function ClickDial() {
@@ -22,10 +26,10 @@ export function ClickDial() {
           const angle = (index / days.length) * Math.PI * 2 - Math.PI / 2
           const outer = innerRadius + 12 + (value / max) * 26
           const isLatest = index === days.length - 1
-          const x1 = center + Math.cos(angle) * innerRadius
-          const y1 = center + Math.sin(angle) * innerRadius
-          const x2 = center + Math.cos(angle) * outer
-          const y2 = center + Math.sin(angle) * outer
+          const x1 = round(center + Math.cos(angle) * innerRadius)
+          const y1 = round(center + Math.sin(angle) * innerRadius)
+          const x2 = round(center + Math.cos(angle) * outer)
+          const y2 = round(center + Math.sin(angle) * outer)
           return (
             <line
               key={index}

@@ -1,9 +1,15 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useGSAP } from "@gsap/react"
+import { gsap } from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { useId, useRef, useState } from "react"
 import Link from "next/link"
 
+import { REVEAL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const items = [
   {
@@ -46,7 +52,7 @@ function Answer({ index }: { index: number }) {
       </p>
       <Link
         href="#how"
-        className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 lg:text-[16px] lg:leading-[21px]"
+        className="mt-5 inline-flex items-center gap-1.5 text-[15px] font-semibold text-primary underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none lg:text-[16px] lg:leading-[21px]"
       >
         See how the record works
         <span aria-hidden="true">→</span>
@@ -58,41 +64,109 @@ function Answer({ index }: { index: number }) {
 export function Faq() {
   const [active, setActive] = useState(0)
   const base = useId()
+  const rootRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+  const subtitleRef = useRef<HTMLParagraphElement>(null)
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const items = gsap.utils.toArray<HTMLElement>(
+          "[data-faq-item]",
+          rootRef.current
+        )
+
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: rootRef.current,
+            start: "top 75%",
+            once: true,
+          },
+        })
+
+        timeline.from(headingRef.current, {
+          opacity: 0,
+          y: 20,
+          duration: REVEAL.duration,
+          ease: REVEAL.ease,
+        })
+        timeline.from(
+          subtitleRef.current,
+          { opacity: 0, y: 20, duration: REVEAL.duration, ease: REVEAL.ease },
+          0.08
+        )
+        timeline.from(
+          items,
+          {
+            opacity: 0,
+            y: REVEAL.distance,
+            duration: REVEAL.duration,
+            ease: REVEAL.ease,
+            stagger: REVEAL.stagger,
+          },
+          0.16
+        )
+      })
+
+      return () => mm.revert()
+    },
+    { scope: rootRef }
+  )
 
   return (
-    <div className="mt-12 lg:mt-[56px] lg:grid lg:grid-cols-[560px_1fr] lg:items-start lg:gap-[60px]">
-      <ul className="flex flex-col lg:gap-4">
-        {items.map((item, index) => {
-          const open = index === active
-          return (
-            <li key={item.question}>
-              <button
-                type="button"
-                aria-expanded={open}
-                aria-controls={`${base}-answer-${index} ${base}-panel`}
-                onClick={() => setActive(index)}
-                className={cn(
-                  "landing-display block w-full py-[9px] text-left text-[28px] leading-[1.12] tracking-[-0.02em] transition-colors focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:text-[36px] lg:py-0 lg:text-[44px] lg:leading-[48px] lg:whitespace-nowrap",
-                  open
-                    ? "text-[#2b2927]"
-                    : "text-[#8b857d] hover:text-[#6b665f]"
+    <div ref={rootRef}>
+      <h2
+        ref={headingRef}
+        className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[48px] lg:text-[56px] lg:leading-[60px]"
+      >
+        Frequently asked questions
+      </h2>
+      <p
+        ref={subtitleRef}
+        className="mt-3 text-[17px] leading-7 text-[#6b665f] lg:text-[19px]"
+      >
+        What link owners ask us.
+      </p>
+
+      <div className="mt-12 lg:mt-[56px] lg:grid lg:grid-cols-[560px_1fr] lg:items-start lg:gap-[60px]">
+        <ul className="flex flex-col lg:gap-4">
+          {items.map((item, index) => {
+            const open = index === active
+            return (
+              <li key={item.question} data-faq-item>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={`${base}-answer-${index} ${base}-panel`}
+                  onClick={() => setActive(index)}
+                  className={cn(
+                    "landing-display block w-full py-[9px] text-left text-[28px] leading-[1.12] tracking-[-0.02em] transition-colors focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none sm:text-[36px] lg:py-0 lg:text-[44px] lg:leading-[48px] lg:whitespace-nowrap",
+                    open
+                      ? "text-[#2b2927]"
+                      : "text-[#8b857d] hover:text-[#6b665f]"
+                  )}
+                >
+                  {item.question}
+                </button>
+
+                {open && (
+                  <div
+                    id={`${base}-answer-${index}`}
+                    className="pt-2 pb-4 lg:hidden"
+                  >
+                    <Answer index={index} />
+                  </div>
                 )}
-              >
-                {item.question}
-              </button>
+              </li>
+            )
+          })}
+        </ul>
 
-              {open && (
-                <div id={`${base}-answer-${index}`} className="pt-2 pb-4 lg:hidden">
-                  <Answer index={index} />
-                </div>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-
-      <div id={`${base}-panel`} className="hidden lg:block">
-        <Answer index={active} />
+        <div id={`${base}-panel`} className="hidden lg:block">
+          <Answer index={active} />
+        </div>
       </div>
     </div>
   )

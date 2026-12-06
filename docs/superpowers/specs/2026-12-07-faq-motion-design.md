@@ -82,8 +82,9 @@ Open state swaps in `grid-rows-[1fr]` and `opacity-100`; the inner element gets
 
 ### Reduced motion
 
-`gsap.matchMedia` returns before creating any tween; the accordion's CSS
-transition is gated behind `motion-safe`. Nothing is hidden without JS.
+The entrance is registered under `(prefers-reduced-motion: no-preference)`, so
+`gsap.matchMedia` reverts it when the user asks for less motion; the accordion's
+CSS transition is gated behind `motion-safe`. Nothing is hidden without JS.
 
 ## Files
 

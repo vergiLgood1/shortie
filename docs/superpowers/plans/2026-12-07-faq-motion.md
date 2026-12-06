@@ -79,7 +79,7 @@ At the top of `faq.tsx`, add `"use client"` stays, imports become:
 import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { REDUCED_MOTION_QUERY, REVEAL } from "@/lib/motion"
+import { REVEAL } from "@/lib/motion"
 ```
 
 and register once at module scope: `gsap.registerPlugin(ScrollTrigger, useGSAP)`.
@@ -91,49 +91,47 @@ useGSAP(
   () => {
     const mm = gsap.matchMedia()
 
-    mm.add(
-      { reduce: REDUCED_MOTION_QUERY },
-      (ctx) => {
-        const { reduce } = ctx.conditions as { reduce: boolean }
-        if (reduce) return
+    // A conditions object whose only entry is `reduce` never runs in normal
+    // mode: gsap.matchMedia fires the callback only when one condition
+    // matches. The no-preference string runs in the normal case and reverts
+    // when the user asks for reduced motion.
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const items = gsap.utils.toArray<HTMLElement>(
+        "[data-faq-item]",
+        rootRef.current
+      )
 
-        const items = gsap.utils.toArray<HTMLElement>(
-          "[data-faq-item]",
-          rootRef.current
-        )
+      const timeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: rootRef.current,
+          start: "top 75%",
+          once: true,
+        },
+      })
 
-        const timeline = gsap.timeline({
-          scrollTrigger: {
-            trigger: rootRef.current,
-            start: "top 75%",
-            once: true,
-          },
-        })
-
-        timeline.from(headingRef.current, {
+      timeline.from(headingRef.current, {
+        opacity: 0,
+        y: 20,
+        duration: REVEAL.duration,
+        ease: REVEAL.ease,
+      })
+      timeline.from(
+        subtitleRef.current,
+        { opacity: 0, y: 20, duration: REVEAL.duration, ease: REVEAL.ease },
+        0.08
+      )
+      timeline.from(
+        items,
+        {
           opacity: 0,
-          y: 20,
+          y: REVEAL.distance,
           duration: REVEAL.duration,
           ease: REVEAL.ease,
-        })
-        timeline.from(
-          subtitleRef.current,
-          { opacity: 0, y: 20, duration: REVEAL.duration, ease: REVEAL.ease },
-          0.08
-        )
-        timeline.from(
-          items,
-          {
-            opacity: 0,
-            y: REVEAL.distance,
-            duration: REVEAL.duration,
-            ease: REVEAL.ease,
-            stagger: REVEAL.stagger,
-          },
-          0.16
-        )
-      }
-    )
+          stagger: REVEAL.stagger,
+        },
+        0.16
+      )
+    })
 
     return () => mm.revert()
   },
@@ -158,7 +156,7 @@ Expected: exit 0, no new warning.
 )
 ```
 
-Expected: all `1` (server copy is never hidden before the trigger). Scroll to the FAQ: heading, then subtitle, then questions rise in order, once. Scroll away and back: no replay. Click a question: panel is present.
+Expected: the raw HTML already contains the heading and all six questions (check with `curl -s localhost:3000/ | grep -c data-faq-item` → `6`). At load the heading carries an inline `opacity: 0` from the pending `from` tween; that is the entrance's start state, not a hidden server copy. Scroll to the FAQ: heading, then subtitle, then questions rise in order, once; after that the heading keeps `opacity: 1`. Scroll away and back: no replay. Click a question: panel is present.
 
 - [ ] **Step 5: Verify reduced motion and deep link**
 

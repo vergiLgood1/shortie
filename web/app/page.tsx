@@ -65,7 +65,13 @@ const footerColumns = [
 
 export default function Page() {
   return (
-    <div className={cn(geist.variable, instrument.variable, "landing min-h-svh overflow-x-clip")}>
+    <div
+      className={cn(
+        geist.variable,
+        instrument.variable,
+        "landing min-h-svh overflow-x-clip"
+      )}
+    >
       <Preloader />
       <SiteHeader focusClass={focus} primaryCtaClass={primaryCta} />
 
@@ -73,7 +79,10 @@ export default function Page() {
         <ActOne />
 
         {/* HOW IT WORKS SECTION */}
-        <section id="how" className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-[170px]">
+        <section
+          id="how"
+          className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-[170px]"
+        >
           <Image
             src="/left-tree.png"
             alt=""
@@ -88,7 +97,7 @@ export default function Page() {
             aria-hidden="true"
             width={416}
             height={874}
-            className="pointer-events-none absolute -bottom-56 -right-12 z-0 hidden w-[290px] select-none lg:block xl:-right-6 xl:w-[320px]"
+            className="pointer-events-none absolute -right-12 -bottom-56 z-0 hidden w-[290px] select-none lg:block xl:-right-6 xl:w-[320px]"
           />
 
           <div className="relative z-10 mx-auto w-full max-w-[1201px]">
@@ -97,28 +106,30 @@ export default function Page() {
                 Know before the link goes out
               </p>
               <h2 className="landing-display max-w-[720px] text-[24px] leading-[1.24] tracking-[-0.01em] text-balance sm:text-[30px] lg:text-[34px] lg:leading-[42px]">
-                A dead link does not announce itself. It sits in the message, the post, the deck,
-                and quietly sends people to a 404 while you read the count. Shortie checks the
-                destination and reads every click on the way through.
+                A dead link does not announce itself. It sits in the message,
+                the post, the deck, and quietly sends people to a 404 while you
+                read the count. Shortie checks the destination and reads every
+                click on the way through.
               </h2>
             </div>
 
-            <ol className="mt-12 lg:mt-[84px] lg:pr-[100px]">
+            {/* 260px (lebar label kiri) + 60px (gap) = 320px agar sejajar dengan h2 */}
+            <ol className="mt-12 lg:mt-[84px] lg:pl-[320px]">
               {steps.map((step) => (
                 <li
                   key={step.n}
-                  className="border-t border-[#2b2927]/15 last:border-b"
+                  className="max-w-[720px] border-t border-[#2b2927]/15 last:border-b"
                 >
-                  <div className="flex flex-col gap-2 px-1 py-6 sm:py-[34px] lg:flex-row lg:items-start lg:gap-12">
-                    <div className="flex items-end gap-[18px] lg:w-[400px] lg:shrink-0">
-                      <span className="landing-display pb-0.5 text-[16px] leading-5 tabular-nums text-primary/70">
+                  <div className="flex flex-col gap-3 py-6 sm:py-[34px] lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+                    <div className="flex items-end gap-[18px] lg:w-[330px] lg:shrink-0">
+                      <span className="landing-display pb-0.5 text-[16px] leading-5 text-primary/70 tabular-nums">
                         {step.n}
                       </span>
-                      <h3 className="landing-display max-w-[371px] text-[30px] leading-[1.1] tracking-[-0.02em] text-balance sm:text-[40px] sm:leading-[44px]">
+                      <h3 className="landing-display text-[30px] leading-[1.1] tracking-[-0.02em] text-balance sm:text-[40px] sm:leading-[44px]">
                         {step.title}
                       </h3>
                     </div>
-                    <p className="max-w-[380px] text-[16px] leading-[1.55] text-pretty text-[#6b665f] sm:text-[17.5px] sm:leading-[27px]">
+                    <p className="max-w-[350px] text-[16px] leading-[1.55] text-pretty text-[#6b665f] sm:text-[17.5px] sm:leading-[27px]">
                       {step.body}
                     </p>
                   </div>
@@ -132,7 +143,10 @@ export default function Page() {
         <BannerScroll />
 
         {/* FAQ SECTION */}
-        <section id="faq" className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-40">
+        <section
+          id="faq"
+          className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-40"
+        >
           <Image
             src="/left-tree.png"
             alt=""
@@ -147,16 +161,10 @@ export default function Page() {
             aria-hidden="true"
             width={416}
             height={874}
-            className="pointer-events-none absolute -bottom-16 -right-20 z-0 hidden w-[225px] rotate-2 opacity-85 select-none lg:block xl:-right-12 xl:w-[250px]"
+            className="pointer-events-none absolute -right-20 -bottom-16 z-0 hidden w-[225px] rotate-2 opacity-85 select-none lg:block xl:-right-12 xl:w-[250px]"
           />
 
           <div className="relative z-10 mx-auto w-full max-w-[1201px]">
-            <h2 className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[48px] lg:text-[56px] lg:leading-[60px]">
-              Frequently asked questions
-            </h2>
-            <p className="mt-3 text-[17px] leading-7 text-[#6b665f] lg:text-[19px]">
-              What link owners ask us.
-            </p>
             <Faq />
           </div>
         </section>
@@ -178,9 +186,10 @@ export default function Page() {
                 <em className="italic">as soon as they land.</em>
               </h2>
               <p className="mt-7 max-w-[560px] text-[16px] leading-[1.6] text-pretty text-[#4a453d] sm:text-[18px] sm:leading-[27px]">
-                Short links are public. Open one here to see where it goes. Then create your own:
-                pick a destination, pick a slug, and the count starts with the first person who
-                follows it. A link that misbehaves can be reported without an account.
+                Short links are public. Open one here to see where it goes. Then
+                create your own: pick a destination, pick a slug, and the count
+                starts with the first person who follows it. A link that
+                misbehaves can be reported without an account.
               </p>
               <div className="mt-9 w-full">
                 <LinkForm
@@ -212,7 +221,11 @@ export default function Page() {
 
                 <div className="flex gap-12 sm:gap-16 lg:gap-10">
                   {footerColumns.map((column) => (
-                    <nav key={column.title} aria-label={column.title} className="lg:w-[200px] lg:shrink-0">
+                    <nav
+                      key={column.title}
+                      aria-label={column.title}
+                      className="lg:w-[200px] lg:shrink-0"
+                    >
                       <p className="landing-display text-[20px] leading-6 text-[#f2efe5]">
                         {column.title}
                       </p>
@@ -240,19 +253,34 @@ export default function Page() {
                 <p>© 2026 Shortie</p>
                 <ul className="flex flex-wrap gap-x-5 gap-y-2">
                   <li>
-                    <Link href="#how" className={cn("transition-colors hover:text-[#f2efe5]", focus)}>
+                    <Link
+                      href="#how"
+                      className={cn(
+                        "transition-colors hover:text-[#f2efe5]",
+                        focus
+                      )}
+                    >
                       How it works
                     </Link>
                   </li>
                   <li>
-                    <Link href="/report" className={cn("transition-colors hover:text-[#f2efe5]", focus)}>
+                    <Link
+                      href="/report"
+                      className={cn(
+                        "transition-colors hover:text-[#f2efe5]",
+                        focus
+                      )}
+                    >
                       Report abuse
                     </Link>
                   </li>
                   <li>
                     <Link
                       href="/dashboard/safety"
-                      className={cn("transition-colors hover:text-[#f2efe5]", focus)}
+                      className={cn(
+                        "transition-colors hover:text-[#f2efe5]",
+                        focus
+                      )}
                     >
                       Safety
                     </Link>

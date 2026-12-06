@@ -241,24 +241,24 @@ export function Faq() {
       className="relative [@media(scripting:enabled)]:lg:motion-safe:h-[420svh]"
     >
       <div className="relative lg:flex lg:flex-col lg:justify-center lg:pt-[77px] [@media(scripting:enabled)]:lg:motion-safe:sticky [@media(scripting:enabled)]:lg:motion-safe:top-0 [@media(scripting:enabled)]:lg:motion-safe:h-svh">
-        <Image
-          src="/left-tree.png"
-          alt=""
-          aria-hidden="true"
-          width={416}
-          height={874}
-          className="pointer-events-none absolute -bottom-44 -left-12 z-0 hidden w-[285px] select-none lg:block xl:-left-6 xl:w-[320px]"
-        />
-        <Image
-          src="/right-tree.png"
-          alt=""
-          aria-hidden="true"
-          width={416}
-          height={874}
-          className="pointer-events-none absolute -right-20 -bottom-16 z-0 hidden w-[225px] rotate-2 opacity-85 select-none lg:block xl:-right-12 xl:w-[250px]"
-        />
+        <div className="relative z-10 mx-auto w-full max-w-[1201px]">
+          <Image
+            src="/left-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            className="pointer-events-none absolute -bottom-44 -z-10 hidden w-[285px] select-none 2xl:-left-[300px] 2xl:block 2xl:w-[320px]"
+          />
+          <Image
+            src="/right-tree.png"
+            alt=""
+            aria-hidden="true"
+            width={416}
+            height={874}
+            className="pointer-events-none absolute -bottom-16 -z-10 hidden w-[225px] rotate-2 opacity-85 select-none 2xl:-right-[234px] 2xl:block 2xl:w-[250px]"
+          />
 
-        <div className="relative z-10">
           <h2
             ref={headingRef}
             className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[48px] lg:text-[56px] lg:leading-[60px]"

@@ -148,9 +148,7 @@ export default function Page() {
           id="faq"
           className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-40"
         >
-          <div className="relative z-10 mx-auto w-full max-w-[1201px]">
-            <Faq />
-          </div>
+          <Faq />
         </section>
       </main>
 

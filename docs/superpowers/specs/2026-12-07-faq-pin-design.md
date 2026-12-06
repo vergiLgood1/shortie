@@ -84,18 +84,21 @@ answer is the payload.
 section#faq            (padding only; the page file keeps it)
   Faq root             lg:h-[420svh] relative        ← containing block
     stage              lg:sticky lg:top-0 lg:h-svh lg:flex lg:items-center
-      heading + subtitle (entrance reveal, once)
-      list (6 questions) active = ink, rest muted
-      answer stack       six answers in one grid cell, active opacity 1
-      tree images        absolute, anchored to the stage bottom
+      content wrapper    relative, max-w 1201, centered
+        heading + subtitle (entrance reveal, once)
+        list (6 questions) active = ink, rest muted
+        answer stack       six answers in one grid cell, active opacity 1
+        tree images        absolute, behind the text, ≥1536px only
 ```
 
-`position: sticky` travels only inside its containing block, and today `Faq`
-sits in a content-height `max-w` wrapper, so the height must land on the
-element that directly contains the sticky stage. `Faq` therefore renders its
-own tall root (`relative`, `lg:h-[420svh]`) inside the page's `max-w` wrapper;
-the wrapper stays content-height and is not the containing block. No class is
+`position: sticky` travels only inside its containing block, so the height
+must land on the element that directly contains the sticky stage. `Faq`
+therefore renders its own tall root (`relative`, `lg:h-[420svh]`). No class is
 added to `section#faq`.
+
+Amended: the page's `max-w-[1201px]` wrapper moved from `page.tsx` into `Faq`.
+The trees must line up with the content column, not with the full-width
+section, so the wrapper and the trees now share one coordinate system.
 
 - Travel is `root height − stage height` = `320svh`, so one question per
   `53.3svh` of scroll: the standard resting step for a six-step hold.
@@ -188,8 +191,17 @@ swaps. Clicking still changes the answer; nothing is hidden without JS.
 ### Decorations
 
 The two tree images live on the section today. A 420svh section would strand
-them. Move both `<Image>` elements (identical props) into the stage inside
-`Faq`, so they stay with the content at both breakpoints.
+them. They now sit inside the stage, in the same centered content wrapper as
+the heading and the list, painted behind the text (`-z-10`).
+
+They render from `1536px` up. Below that the content column leaves under
+`200px` of gutter per side, so the leaves crossed the question text; hiding
+them there is cheaper than shrinking the FAQ. At `1536px` and up the trees
+bleed off the viewport edges by design.
+
+Files touched by the amendment: `web/app/page.tsx` loses the inner wrapper
+(the section keeps its padding), and `web/components/landing/faq.tsx` owns
+the wrapper plus the two images.
 
 ## Files
 

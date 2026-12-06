@@ -50,17 +50,20 @@ export function SmoothScroll() {
       if (!cancelled) ScrollTrigger.refresh()
     }
 
+    const sync = () => {
+      if (query.matches) stop()
+      else start()
+    }
+
     start()
-    query.addEventListener("change", start)
-    query.addEventListener("change", stop)
+    query.addEventListener("change", sync)
 
     document.fonts?.ready.then(refresh)
     window.addEventListener("load", refresh, { once: true })
 
     return () => {
       cancelled = true
-      query.removeEventListener("change", start)
-      query.removeEventListener("change", stop)
+      query.removeEventListener("change", sync)
       window.removeEventListener("load", refresh)
       stop()
     }

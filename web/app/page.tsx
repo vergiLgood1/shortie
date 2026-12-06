@@ -10,6 +10,7 @@ import { BannerScroll } from "@/components/landing/scroll/banner-scroll"
 import { FooterParallax } from "@/components/landing/scroll/footer-parallax"
 import { Preloader } from "@/components/landing/scroll/preloader"
 import { SiteHeader } from "@/components/landing/site-header"
+import { SmoothScroll } from "@/components/landing/smooth-scroll"
 import { cn } from "@/lib/utils"
 
 const geist = Geist({
@@ -274,6 +275,7 @@ export default function Page() {
           </div>
         </FooterParallax>
       </footer>
+      <SmoothScroll />
     </div>
   )
 }

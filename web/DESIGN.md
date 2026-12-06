@@ -144,9 +144,10 @@ Density is dashboard-dense but never cramped. Rows are 54px, controls are 35px t
 
 The mood is calm and technical, closer to a network monitor than a marketing site. Exactly one gradient exists: the KPI row carries a 5% olive tint that rises from the bottom edge of each card into the card surface, so the numbers sit on the one place the accent is allowed to pool. Every other surface is flat. No decorative illustrations, no glow. Motion is limited to state feedback: 150ms colour and opacity transitions, 100ms popover entrances. If a screen looks busy, the fix is to remove a border or a badge, not to add a colour.
 
-The marketing landing page is the one exception, and only there: it may scrub four short set-pieces to the scroll position (hero handoff, banner hold, FAQ hold, footer parallax) plus a 400ms preloader. The banner holds in place below the header on desktop while its image scales up and the sentence finishes. The FAQ holds below the header on desktop while the scroll walks its six questions, releasing when the last one has finished. Every set-piece ends in the final state, honours `prefers-reduced-motion`, and never gates the server-rendered copy. The FAQ reveal holds its copy at `visibility: hidden` only while the script owns the trigger, so a browser without JavaScript serves and shows the same copy. Product UI keeps the 150ms rule.
+The marketing landing page is the one exception, and only there: it may scrub four short set-pieces to the scroll position (hero handoff, banner hold, FAQ hold, footer parallax) plus a 400ms preloader. The banner holds in place below the header on desktop while its image scales up and the sentence finishes. The FAQ holds below the header on desktop while the scroll walks its six questions, releasing when the last one has finished. On the landing page the wheel is driven by Lenis, so those set-pieces move at one authored pace; no other route is smoothed. Every set-piece ends in the final state, honours `prefers-reduced-motion`, and never gates the server-rendered copy. The FAQ reveal holds its copy at `visibility: hidden` only while the script owns the trigger, so a browser without JavaScript serves and shows the same copy. Product UI keeps the 150ms rule.
 
 **Key Characteristics:**
+
 - One accent (olive) doing all signalling work, under 10% of any screen.
 - Tonal layering instead of drop shadows: background, sidebar, card, popover.
 - 12px controls, 16px cards, pill badges. Radius increases with surface size.
@@ -158,6 +159,7 @@ The marketing landing page is the one exception, and only there: it may scrub fo
 A two-tone system: warm paper or deep green-black for 90% of the surface, olive for the 10% that needs a decision. The palette is shared with the landing page, so an action looks the same in both worlds.
 
 ### Primary
+
 `--primary` and `--sidebar-primary` carry the signal. `--accent` and
 `--sidebar-accent` carry the wash: the token names are inherited from the
 shadcn preset and do not match the roles, so never put a solid olive in an
@@ -167,9 +169,11 @@ shadcn preset and do not match the roles, so never put a solid olive in an
 - **Olive Wash** (`#e2e3d2` light, `#3a4836` dark): selected rows, active filter chips, and quiet emphasis blocks. It is a surface, never a text colour.
 
 ### Tertiary
+
 - **Data Olive** ramp (`#62644e`, `#8c8e7b`, `#b0ad93`, `#d3caae`, `#45503a` light; `#c2c8ac`, `#9aa383`, `#d8c79a`, `#76806a`, `#e6dfc9` dark): five series in the olive family, ordered mid, light, lighter, near-white, deep. Only lightness separates them, so the ramp reads as one family and any two adjacent series stay distinguishable at 12px labels. Each mode has its own five tokens.
 
 ### Neutral
+
 - **Paper** (`#f2efe5`) and **Night** (`#171d19`): the page background in light and dark.
 - **Card Cream** (`#fcfbf4`) and **Night Card** (`#1f2722`): every raised surface. One step lighter than the page in both modes, so a card reads as a sheet laid on the page.
 - **Ink** (`#2b2927` light, `#f2efe5` dark): primary text. Warm near-black and warm white, never pure `#000` or `#fff`.
@@ -180,6 +184,7 @@ shadcn preset and do not match the roles, so never put a solid olive in an
 - **Danger** (`#a13524` light, `#d97a6c` dark): destructive actions and invalid fields. Cream label text measures 6.64:1 on the light fill and night ink 5.07:1 on the dark one, so both pass for 14px labels. Never used for emphasis.
 
 ### Named Rules
+
 **The One Signal Rule.** Olive appears on at most three elements per screen: the primary action, the active navigation item, and one data series or highlighted metric. If a fourth olive element appears, one of them is wrong.
 
 **The Tinted Wash Rule.** Selection and hover on a neutral surface use Olive Wash, never a raw gray. The wash is the only place the accent is allowed to be quiet.
@@ -195,6 +200,7 @@ shadcn preset and do not match the roles, so never put a solid olive in an
 **Character:** One humanist-geometric sans does every heading and every paragraph, so hierarchy comes from weight and size rather than a second family. Source Code Pro is reserved for short codes, slugs, IDs, and timestamps, where character disambiguation matters more than warmth.
 
 ### Hierarchy
+
 - **Display** (600, 30px/36px): the single largest number on a KPI card. Never used for page titles.
 - **Headline** (600, 20px/28px): section headings inside a page, and the page title on narrow screens.
 - **Title** (500, 16px/24px): card titles, sheet and drawer headers, and the site header breadcrumb.
@@ -203,6 +209,7 @@ shadcn preset and do not match the roles, so never put a solid olive in an
 - **Code** (400, 12px/16px): slugs, short codes, IDs, and relative timestamps.
 
 ### Named Rules
+
 **The Tabular Number Rule.** Every metric, count, and timestamp uses `font-variant-numeric: tabular-nums`. Numbers that shift width while updating are a defect.
 
 **The One Family Rule.** Do not add a serif or a second display face in product UI. If a screen needs more contrast, increase weight to 600 or size by one step. The marketing landing page is the one exception: it sets `Instrument Serif` for display type and keeps Geist for everything else.
@@ -216,6 +223,7 @@ The spacing base is 4.4px (`--spacing: 0.275rem`), one step wider than the Tailw
 KPI grids run one column below 640px, two at 640px, and four at 1280px. Charts sit in a full-width card below the KPIs, with the range selector in the card header. Tables take the full content width and keep the toolbar above, never inside the header row.
 
 ### Named Rules
+
 **The Three Heights Rule.** Header 52.8px, controls 35.2px, table rows 53.8px. New components snap to one of these or they are wrong.
 
 **The Gutter Rule.** Page gutters are the only place 26.4px is used. Inside cards, stay at 17.6px or less.
@@ -227,11 +235,13 @@ The system is flat by default and uses tonal layering, not shadows. Depth comes 
 Popovers, selects, and sheets are the only surfaces allowed a real shadow, because they float above the page. Use `shadow-md` there and nothing stronger.
 
 ### Shadow Vocabulary
+
 - **Ring** (`box-shadow: 0 0 0 1px currentColor / 10%`): the only edge a card has.
 - **none** (`--shadow-xs`, `0 8px 12px 2px hsl(0 0 0 / 0)`): the utility the KPI cards name. It resolves to zero alpha, so it is a no-op that keeps the template's class list intact.
 - **Float** (`box-shadow: 0 4px 6px 1px hsl(0 0 0 / 0.01)`): popovers, dropdowns, sheet panels only.
 
 ### Named Rules
+
 **The Flat-By-Default Rule.** A card at rest has no visible shadow, only a ring. If a card looks lifted, the ring is too strong.
 
 **The Float Exception Rule.** Only overlays that leave the document flow may use a shadow with visible offset. Inline surfaces never do.
@@ -243,6 +253,7 @@ Radius grows with surface size. Sidebar menu items use 8px, controls and inputs 
 The recurring silhouette is the soft rectangle: generous corner, hairline edge, no inner divider lines except between table rows. Icons are 16px line icons at 1.5px stroke, never filled, never multicolour.
 
 ### Named Rules
+
 **The Radius Ladder Rule.** 8px for inline navigation, 12px for controls, 16px for cards, pill for status. Do not invent a fifth radius.
 
 **The Hairline Rule.** Separators are 1px and use the hairline token. Never use a background fill as a divider.
@@ -250,6 +261,7 @@ The recurring silhouette is the soft rectangle: generous corner, hairline edge, 
 ## Components
 
 ### Buttons
+
 - **Shape:** 12px radius, 35.2px tall, 8.8px by 17.6px padding, 14px medium label.
 - **Primary:** olive fill, cream text. One per view, reserved for the main action (Create link, Save changes).
 - **Hover / Focus:** hover darkens the fill by roughly 4% lightness. Focus adds a 3px olive ring at 50% opacity and shifts the border to the ring colour. Active nudges down 1px.
@@ -258,10 +270,12 @@ The recurring silhouette is the soft rectangle: generous corner, hairline edge, 
 - **Destructive:** danger fill with cream text in light mode and night ink in dark mode (6.64:1 light, 5.07:1 dark). Confirmation required.
 
 ### Chips and Badges
+
 - **Style:** pill radius, 20px tall, 12px medium label, Chip Surface background with ink text at rest.
 - **State:** active filter chips swap to Olive Wash with ink text. Status badges keep neutral chrome and put meaning in the label, not the colour, except danger for failed states.
 
 ### Cards / Containers
+
 - **Corner Style:** 16px radius.
 - **Background:** Card Cream in light, Night Card in dark.
 - **Shadow Strategy:** ring only. See Elevation & Depth.
@@ -270,22 +284,26 @@ The recurring silhouette is the soft rectangle: generous corner, hairline edge, 
 - **Internal Padding:** 17.6px, tightening to 13.2px on small cards.
 
 ### Inputs / Fields
+
 - **Style:** transparent fill, 1px field-border stroke, 12px radius, 35.2px tall, 14px text. In dark mode a 30% field-border tint fills the field.
 - **Focus:** border shifts to olive and a 3px olive ring at 50% opacity appears. No glow.
 - **Error / Disabled:** invalid fields use the danger border and a 3px danger ring at 20%. Disabled fields drop to 50% opacity and keep their shape.
 
 ### Navigation
+
 - **Style:** inset sidebar, 16rem expanded, hairline right edge, 14px labels, 16px line icons. Group labels are 12px medium, muted.
 - **Default / Hover / Active:** default is transparent with ink text. Hover is Olive Wash. Active is solid olive with cream text in light mode and night ink in dark mode, and it is the only solid olive block in the sidebar.
 - **Mobile:** off-canvas sheet triggered from the header, same item styling, 17.6px inner padding.
 
 ### Data Table
+
 - **Density:** 44px header row, 53.8px body rows, 8.8px cell padding, hairline row rules only.
 - **Header:** 12px medium label, muted, no fill. Sort indicators are 16px line icons.
 - **Toolbar:** sits above the table, never inside the header row. Search, filter, column, and create actions use outline and ghost buttons only.
 - **Empty state:** one line of body text plus one primary action. No illustration.
 
 ### Charts
+
 - **Series:** data-1 through data-5 in order. Series 1 is the olive signal; later series step in lightness, never in hue.
 - **Area fill:** vertical gradient from 60% opacity at the top to 10% at the baseline.
 - **Axes:** no axis lines, no tick marks. 12px muted labels, horizontal grid lines only at the hairline token.
@@ -293,6 +311,7 @@ The recurring silhouette is the soft rectangle: generous corner, hairline edge, 
 ## Do's and Don'ts
 
 ### Do:
+
 - **Do** use olive for exactly one primary action per view.
 - **Do** use the `font-heading` utility for card titles, sheet headers, and drawer titles so weight stays consistent.
 - **Do** use `tabular-nums` on every metric, count, and timestamp.
@@ -302,6 +321,7 @@ The recurring silhouette is the soft rectangle: generous corner, hairline edge, 
 - **Do** keep prose at 14px and 70ch or less.
 
 ### Don't:
+
 - **Don't** add a second accent hue. Charts step in lightness, not hue.
 - **Don't** use drop shadows on cards or inline surfaces. Use the ring.
 - **Don't** use 2px borders, decorative dividers, or background fills as separators.

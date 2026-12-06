@@ -6,14 +6,15 @@ import type { Metadata, Viewport } from "next";
 import { Google_Sans_Flex, Source_Code_Pro } from "next/font/google";
 import "./globals.css";
 
+// Next derives the size-adjusted fallback face from a static metric table that
+// has no Google Sans Flex entry, so it throws "Failed to find font override
+// values" and emits a family with no fallback at all. Turn the derivation off
+// and name the fallback stack the design tokens already document.
 const fontSans = Google_Sans_Flex({
   subsets: ["latin"],
   variable: "--font-sans",
-});
-
-const fontSerif = Google_Sans_Flex({
-  subsets: ["latin"],
-  variable: "--font-serif",
+  adjustFontFallback: false,
+  fallback: ["ui-sans-serif", "sans-serif", "system-ui"],
 });
 
 const fontMono = Source_Code_Pro({
@@ -42,7 +43,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontSans.variable, fontSerif.variable, fontMono.variable)}
+      className={cn("antialiased", fontSans.variable, fontMono.variable)}
     >
       <body>
         <ThemeProvider>{children}</ThemeProvider>

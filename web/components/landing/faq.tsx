@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { useId, useRef, useState } from "react"
 import Link from "next/link"
 
-import { REVEAL } from "@/lib/motion"
+import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, REVEAL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -67,6 +67,8 @@ export function Faq() {
   const rootRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const subtitleRef = useRef<HTMLParagraphElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
+  const mounted = useRef(false)
 
   useGSAP(
     () => {
@@ -115,6 +117,28 @@ export function Faq() {
     { scope: rootRef }
   )
 
+  useGSAP(
+    () => {
+      if (!mounted.current) {
+        mounted.current = true
+        return
+      }
+      if (
+        !panelRef.current ||
+        !window.matchMedia(DESKTOP_QUERY).matches ||
+        window.matchMedia(REDUCED_MOTION_QUERY).matches
+      ) {
+        return
+      }
+      gsap.fromTo(
+        panelRef.current,
+        { opacity: 0, y: 8 },
+        { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }
+      )
+    },
+    { dependencies: [active], scope: rootRef }
+  )
+
   return (
     <div ref={rootRef}>
       <h2
@@ -151,20 +175,31 @@ export function Faq() {
                   {item.question}
                 </button>
 
-                {open && (
-                  <div
-                    id={`${base}-answer-${index}`}
-                    className="pt-2 pb-4 lg:hidden"
-                  >
-                    <Answer index={index} />
+                <div
+                  className={cn(
+                    "grid overflow-hidden motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 lg:hidden",
+                    open
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  )}
+                >
+                  <div className="min-h-0">
+                    <div
+                      id={`${base}-answer-${index}`}
+                      aria-hidden={!open}
+                      inert={!open}
+                      className="pt-2 pb-4"
+                    >
+                      <Answer index={index} />
+                    </div>
                   </div>
-                )}
+                </div>
               </li>
             )
           })}
         </ul>
 
-        <div id={`${base}-panel`} className="hidden lg:block">
+        <div ref={panelRef} id={`${base}-panel`} className="hidden lg:block">
           <Answer index={active} />
         </div>
       </div>

@@ -66,7 +66,6 @@ export function Faq() {
   const [active, setActive] = useState(0)
   const base = useId()
   const rootRef = useRef<HTMLDivElement>(null)
-  const stageRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const subtitleRef = useRef<HTMLParagraphElement>(null)
   const locked = useRef(false)
@@ -161,7 +160,10 @@ export function Faq() {
             trigger: rootRef.current,
             start: "top top",
             end: "bottom bottom",
-            onRefresh: (self) => setActive(stepAt(self.progress)),
+            onRefresh: (self) => {
+              if (locked.current) return
+              setActive(stepAt(self.progress))
+            },
             onUpdate: (self) => {
               if (locked.current) {
                 const target = lockTarget.current
@@ -194,13 +196,18 @@ export function Faq() {
     if (!pinLive || !root) return
 
     const travel = root.offsetHeight - window.innerHeight
-    if (travel <= 0) return
+    if (travel <= 0 || index === active) return
 
     // offsetTop is relative to the nearest positioned ancestor, so measure the
     // root in document space instead.
     const rootTop = root.getBoundingClientRect().top + window.scrollY
-    const target = rootTop + (index / items.length) * travel + 1
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight
+    const target = Math.min(
+      maxScroll,
+      rootTop + (index / items.length) * travel + 1
+    )
 
+    releaseLock()
     locked.current = true
     lockTarget.current = target
     window.scrollTo({ top: target, behavior: "smooth" })
@@ -215,11 +222,11 @@ export function Faq() {
   }
 
   return (
-    <div ref={rootRef} className="relative lg:motion-safe:h-[420svh]">
-      <div
-        ref={stageRef}
-        className="relative lg:flex lg:flex-col lg:justify-center lg:pt-[77px] lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:h-svh"
-      >
+    <div
+      ref={rootRef}
+      className="relative [@media(scripting:enabled)]:lg:motion-safe:h-[420svh]"
+    >
+      <div className="relative lg:flex lg:flex-col lg:justify-center lg:pt-[77px] [@media(scripting:enabled)]:lg:motion-safe:sticky [@media(scripting:enabled)]:lg:motion-safe:top-0 [@media(scripting:enabled)]:lg:motion-safe:h-svh">
         <Image
           src="/left-tree.png"
           alt=""

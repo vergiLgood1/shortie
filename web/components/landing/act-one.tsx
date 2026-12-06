@@ -205,7 +205,7 @@ export function ActOne() {
           width={416}
           height={874}
           loading="eager"
-          className="pointer-events-none absolute -bottom-24 -left-10 z-0 block w-[125px] opacity-75 select-none sm:-bottom-40 sm:-left-12 sm:w-[190px] sm:opacity-90 lg:-bottom-32 lg:-left-14 lg:w-[300px] lg:opacity-100 xl:left-0 xl:w-[340px]"
+          className="pointer-events-none absolute -bottom-24 -left-10 z-0 block w-[125px] opacity-75 select-none sm:-bottom-40 sm:-left-12 sm:w-[190px] sm:opacity-90 lg:-bottom-100 lg:-left-14 lg:w-[300px] lg:opacity-100 xl:-left-2 xl:w-[340px]"
         />
         <Image
           src="/right-tree.png"
@@ -214,7 +214,7 @@ export function ActOne() {
           width={416}
           height={874}
           loading="eager"
-          className="pointer-events-none absolute -right-10 -bottom-20 z-0 block w-[130px] opacity-75 select-none sm:-right-12 sm:-bottom-36 sm:w-[195px] sm:opacity-90 lg:-right-14 lg:-bottom-32 lg:w-[310px] lg:opacity-100 xl:right-0 xl:w-[350px]"
+          className="pointer-events-none absolute -right-10 -bottom-20 z-0 block w-[130px] opacity-75 select-none sm:-right-12 sm:-bottom-36 sm:w-[195px] sm:opacity-90 lg:-right-14 lg:-bottom-80 lg:w-[310px] lg:opacity-100 xl:right-0 xl:w-[350px]"
         />
 
         <div

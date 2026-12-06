@@ -90,7 +90,7 @@ export default function Page() {
             aria-hidden="true"
             width={416}
             height={874}
-            className="pointer-events-none absolute -bottom-24 -left-20 z-0 hidden w-[230px] -rotate-3 opacity-85 select-none lg:block xl:-left-12 xl:w-[260px]"
+            className="pointer-events-none absolute -bottom-96 -left-20 z-0 hidden w-[230px] -rotate-3 opacity-85 select-none lg:block xl:-left-12 xl:w-[360px]"
           />
           <Image
             src="/right-tree.png"
@@ -98,7 +98,7 @@ export default function Page() {
             aria-hidden="true"
             width={416}
             height={874}
-            className="pointer-events-none absolute -right-12 -bottom-56 z-0 hidden w-[290px] select-none lg:block xl:-right-6 xl:w-[320px]"
+            className="pointer-events-none absolute -right-12 -bottom-48 z-0 hidden w-[290px] select-none lg:block xl:-right-6 xl:w-[320px]"
           />
 
           <div className="relative z-10 mx-auto w-full max-w-[1201px]">

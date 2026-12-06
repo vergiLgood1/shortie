@@ -243,20 +243,12 @@ export function Faq() {
       <div className="relative lg:flex lg:flex-col lg:justify-center lg:pt-[77px] [@media(scripting:enabled)]:lg:motion-safe:sticky [@media(scripting:enabled)]:lg:motion-safe:top-0 [@media(scripting:enabled)]:lg:motion-safe:h-svh">
         <div className="relative z-10 mx-auto w-full max-w-[1201px]">
           <Image
-            src="/left-tree.png"
-            alt=""
-            aria-hidden="true"
-            width={416}
-            height={874}
-            className="pointer-events-none absolute -bottom-44 -z-10 hidden w-[285px] select-none 2xl:-left-[300px] 2xl:block 2xl:w-[320px]"
-          />
-          <Image
             src="/right-tree.png"
             alt=""
             aria-hidden="true"
             width={416}
             height={874}
-            className="pointer-events-none absolute -bottom-16 -z-10 hidden w-[225px] rotate-2 opacity-85 select-none 2xl:-right-[234px] 2xl:block 2xl:w-[250px]"
+            className="pointer-events-none absolute -bottom-44 -z-10 hidden w-[285px] select-none 2xl:-right-[300px] 2xl:block 2xl:w-[320px]"
           />
 
           <h2

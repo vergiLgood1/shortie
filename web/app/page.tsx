@@ -6,9 +6,9 @@ import { ActOne } from "@/components/landing/act-one"
 import { Faq } from "@/components/landing/faq"
 import { focus, primaryCta } from "@/components/landing/landing-styles"
 import { LinkForm } from "@/components/landing/link-form"
+import { BannerScroll } from "@/components/landing/scroll/banner-scroll"
 import { FooterParallax } from "@/components/landing/scroll/footer-parallax"
 import { Preloader } from "@/components/landing/scroll/preloader"
-import { WordReveal } from "@/components/landing/scroll/word-reveal"
 import { SiteHeader } from "@/components/landing/site-header"
 import { cn } from "@/lib/utils"
 
@@ -129,24 +129,7 @@ export default function Page() {
         </section>
 
         {/* BANNER PEN SECTION */}
-        <section className="relative z-10 px-4 pt-16 sm:px-8 sm:pt-24 lg:pt-[160px]">
-          <div className="relative mx-auto h-[480px] w-full max-w-7xl overflow-hidden rounded-[20px] bg-[#2a3b2f] sm:h-[680px] lg:h-[912px]">
-            <Image
-              src="/pen.png"
-              alt=""
-              fill
-              sizes="(min-width: 1233px) 1201px, 100vw"
-              className="object-cover"
-            />
-            <div aria-hidden="true" className="absolute inset-0 bg-[#1b2820]/64" />
-            <div className="relative flex size-full items-center justify-center px-6 sm:px-10">
-              <WordReveal
-                className="landing-display max-w-[920px] text-center text-[26px] leading-[1.22] tracking-[-0.02em] text-balance text-[#d8d4c6] sm:text-[36px] lg:text-[64px] lg:leading-[78px]"
-                text="We read the click while the redirect is already moving, and tie every one to the link it came from. Nothing is added to the page you send people to."
-              />
-            </div>
-          </div>
-        </section>
+        <BannerScroll />
 
         {/* FAQ SECTION */}
         <section id="faq" className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-40">

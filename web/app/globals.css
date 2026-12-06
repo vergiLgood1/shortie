@@ -237,3 +237,26 @@
   -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
   mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
 }
+
+/* First visit only: the inline script in Preloader sets the data attribute, so
+   the overlay never exists for a repeat view or for reduced motion. */
+.preloader {
+  display: none;
+}
+
+html[data-preload="run"] .preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--landing-cream);
+  animation: preloader-out 320ms 80ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes preloader-out {
+  to {
+    clip-path: inset(0 0 100% 0);
+    visibility: hidden;
+  }
+}

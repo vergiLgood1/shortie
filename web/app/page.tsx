@@ -7,6 +7,7 @@ import { Faq } from "@/components/landing/faq"
 import { focus, primaryCta } from "@/components/landing/landing-styles"
 import { LinkForm } from "@/components/landing/link-form"
 import { FooterParallax } from "@/components/landing/scroll/footer-parallax"
+import { Preloader } from "@/components/landing/scroll/preloader"
 import { WordReveal } from "@/components/landing/scroll/word-reveal"
 import { SiteHeader } from "@/components/landing/site-header"
 import { cn } from "@/lib/utils"
@@ -65,6 +66,7 @@ const footerColumns = [
 export default function Page() {
   return (
     <div className={cn(geist.variable, instrument.variable, "landing min-h-svh overflow-x-clip")}>
+      <Preloader />
       <SiteHeader focusClass={focus} primaryCtaClass={primaryCta} />
 
       <main>

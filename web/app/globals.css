@@ -215,6 +215,10 @@
   --landing-ink: #2b2927;
   --landing-muted: #6b665f;
   --landing-deep: #1b2820;
+  /* The cream world never flips, so the signal keeps its light-mode olive
+     under `.dark` instead of inheriting the pale night accent. */
+  --primary: #62644e;
+  --primary-foreground: #fcfbf4;
   font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   background-color: var(--landing-cream);
   color: var(--landing-ink);

@@ -10,7 +10,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ClickDial, DIAL_TOTAL } from "@/components/landing/click-dial"
 import { focus, primaryCta, quietCta } from "@/components/landing/landing-styles"
 import { LinkForm } from "@/components/landing/link-form"
-import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, REVEAL, SCRUB } from "@/lib/motion"
+import { DESKTOP_QUERY, MOBILE_QUERY, REDUCED_MOTION_QUERY, REVEAL, SCRUB } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(ScrollTrigger)
@@ -49,8 +49,6 @@ const recordRows = [
 ]
 
 export function ActOne() {
-  const rootRef = useRef<HTMLDivElement>(null)
-  const stageRef = useRef<HTMLElement>(null)
   const copyRef = useRef<HTMLDivElement>(null)
   const formRef = useRef<HTMLDivElement>(null)
   const showcaseRef = useRef<HTMLElement>(null)
@@ -65,7 +63,7 @@ export function ActOne() {
     mm.add(
       {
         desktop: DESKTOP_QUERY,
-        mobile: "(max-width: 1023.98px)",
+        mobile: MOBILE_QUERY,
         reduce: REDUCED_MOTION_QUERY,
       },
       (ctx) => {
@@ -111,6 +109,8 @@ export function ActOne() {
             const ty = to.top + to.height / 2
             const arc = Math.sin(progress * Math.PI) * 60
             gsap.set(cloneRef.current, {
+              xPercent: -50,
+              yPercent: -50,
               x: sx + (tx - sx) * progress,
               y: sy + (ty - sy) * progress - arc,
               opacity: progress > 0.03 && progress < 0.94 ? 1 : 0,
@@ -128,7 +128,7 @@ export function ActOne() {
             },
           })
 
-          tl.to(copyRef.current, { y: -32, opacity: 0, ease: "none", duration: 0.55 }, 0)
+          tl.to(copyRef.current, { y: -32, autoAlpha: 0, ease: "none", duration: 0.55 }, 0)
           tl.to(
             lines,
             { strokeDashoffset: 0, stagger: 0.01, ease: "none", duration: 0.15 },
@@ -178,19 +178,25 @@ export function ActOne() {
       }
     )
 
-    document.fonts?.ready.then(() => ScrollTrigger.refresh())
+    let cancelled = false
+    const refresh = () => {
+      if (!cancelled) ScrollTrigger.refresh()
+    }
 
-    return () => mm.revert()
+    document.fonts?.ready.then(refresh)
+    window.addEventListener("load", refresh, { once: true })
+
+    return () => {
+      cancelled = true
+      window.removeEventListener("load", refresh)
+      mm.revert()
+    }
   }, [])
 
   return (
-    <div ref={rootRef} className="relative">
+    <div className="relative">
       {/* HERO SECTION */}
-      <section
-        ref={stageRef}
-        data-hero-stage
-        className="relative pt-10 sm:pt-14 lg:sticky lg:top-0 lg:z-0 lg:pt-[62px]"
-      >
+      <section className="relative pt-10 sm:pt-14 lg:sticky lg:top-0 lg:z-0 lg:pt-[62px]">
         <Image
           src="/left-tree.png"
           alt=""
@@ -212,7 +218,6 @@ export function ActOne() {
 
         <div
           ref={copyRef}
-          data-hero-copy
           className="relative z-10 mx-auto flex w-full max-w-[920px] flex-col items-center px-5 pb-16 text-center sm:pb-20 lg:pb-[104px]"
         >
           <p className="inline-flex h-9 items-center gap-2 rounded-md bg-[#ebe7da] px-3.5 text-[13px] text-[#2b2927]">
@@ -232,7 +237,7 @@ export function ActOne() {
             people to.
           </p>
 
-          <div ref={formRef} data-hero-form className="mt-8 w-full sm:mt-[34px]">
+          <div ref={formRef} className="mt-8 w-full sm:mt-[34px]">
             <LinkForm
               microcopy="Takes a second. Opening a link needs no account."
               autoFocus={false}
@@ -244,7 +249,6 @@ export function ActOne() {
       {/* LINKS SHOWCASE SECTION */}
       <section
         ref={showcaseRef}
-        data-showcase
         id="links"
         className="relative z-10 scroll-mt-24 px-3 sm:px-4"
       >
@@ -266,7 +270,7 @@ export function ActOne() {
             <div className="flex flex-col rounded-[24px] bg-[#fcfbf4] p-6 shadow-[0_30px_80px_-30px_rgba(43,41,39,0.4)] sm:p-[28px_30px_26px]">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-[13.5px] text-[#6b665f]">Sample link</p>
-                <p ref={slugRef} data-slug-target className="font-mono text-[13px] text-[#2b2927]">
+                <p ref={slugRef} className="font-mono text-[13px] text-[#2b2927]">
                   /spring-sale
                 </p>
               </div>
@@ -299,7 +303,6 @@ export function ActOne() {
               {recordRows.map((row) => (
                 <li
                   key={row.title}
-                  data-record-row
                   className="flex items-start justify-between gap-4 rounded-2xl bg-[#fcfbf4] px-[22px] py-[17px] shadow-[0_14px_40px_-22px_rgba(43,41,39,0.45)] lg:flex-1"
                 >
                   <div className="min-w-0 flex-1">
@@ -335,7 +338,6 @@ export function ActOne() {
 
       <div
         ref={cloneRef}
-        data-slug-clone
         aria-hidden="true"
         className="pointer-events-none fixed top-0 left-0 z-40 rounded-lg bg-[#fcfbf4] px-2.5 py-1 font-mono text-[13px] text-[#2b2927] opacity-0 shadow-[0_14px_40px_-22px_rgba(43,41,39,0.45)] ring-1 ring-[#2b2927]/10 select-none"
       >

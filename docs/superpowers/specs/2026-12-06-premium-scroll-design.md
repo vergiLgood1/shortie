@@ -158,7 +158,7 @@ One system, not five. Values are starting points the builder may tune.
 - new `lib/motion.ts` (reduced-motion and desktop queries, shared eases/durations)
 - edit `app/page.tsx` (delegate to act-one, wrap acts 2 and 3, mount preloader)
 - edit `components/landing/click-dial.tsx` (`data-dial-line` hooks)
-- edit `app/globals.css` (preloader, masks, reduced-motion block)
+- edit `app/globals.css` (preloader curtain, footer image mask)
 - edit `web/DESIGN.md` (landing-motion exception, one paragraph)
 - edit `web/package.json`, `web/bun.lock` (`gsap`)
 - re-export `web/public/footer.png` → `web/public/footer.jpg`

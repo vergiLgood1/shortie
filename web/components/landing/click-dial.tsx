@@ -8,8 +8,9 @@ const max = Math.max(...days)
 const center = 190
 const innerRadius = 150
 
-// Node and the browser disagree on the last digit of Math.cos/Math.sin, which
-// would surface as a hydration mismatch. Two decimals is far below one pixel.
+// Node and the browser can disagree on the last digits of Math.cos/Math.sin,
+// which surfaces as a hydration mismatch. Two decimals is far below one pixel;
+// a coordinate landing exactly on a rounding boundary could still differ.
 const round = (value: number) => Number(value.toFixed(2))
 
 export const DIAL_TOTAL = total

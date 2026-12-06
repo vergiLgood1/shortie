@@ -18,7 +18,8 @@ export default function AuthLayout({
         sizes="100vw"
         className="object-cover object-center"
       />
-      <div className="absolute inset-0 bg-background/70" />
+      {/* Overlay dengan efek glass blur */}
+      <div className="absolute inset-0 bg-background/50 backdrop-blur-md backdrop-saturate-150" />
 
       <div className="relative z-10 flex w-full flex-col items-center gap-6">
         <Link

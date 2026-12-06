@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import Lenis from "lenis"
 import Image from "next/image"
 import Link from "next/link"
 import { useId, useRef, useState } from "react"
@@ -210,7 +211,15 @@ export function Faq() {
     releaseLock()
     locked.current = true
     lockTarget.current = target
-    window.scrollTo({ top: target, behavior: "smooth" })
+
+    // Lenis owns the scroll while it runs on the landing page; a native smooth
+    // scroll would fight its frame loop. Fall back where no instance exists.
+    const scroller = Lenis.get(document.documentElement)
+    if (scroller) {
+      scroller.scrollTo(target, { duration: 0.8 })
+    } else {
+      window.scrollTo({ top: target, behavior: "smooth" })
+    }
 
     // `scrollend` fires before a smooth scroll has moved, so the lock is
     // released by the driver when the position arrives, or here if the reader

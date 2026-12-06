@@ -1,13 +1,19 @@
 "use client"
 
-import Image from "next/image"
-import { Fragment, useEffect, useRef } from "react"
+import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import Image from "next/image"
+import { Fragment, useRef } from "react"
 
-import { DESKTOP_QUERY, MOBILE_QUERY, REDUCED_MOTION_QUERY, SCRUB } from "@/lib/motion"
+import {
+  DESKTOP_QUERY,
+  MOBILE_QUERY,
+  REDUCED_MOTION_QUERY,
+  SCRUB,
+} from "@/lib/motion"
 
-gsap.registerPlugin(ScrollTrigger)
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 const TEXT =
   "We read the click while the redirect is already moving, and tie every one to the link it came from. Nothing is added to the page you send people to."
@@ -19,27 +25,42 @@ export function BannerScroll() {
   const imageRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLParagraphElement>(null)
 
-  useEffect(() => {
-    const mm = gsap.matchMedia()
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
 
-    mm.add(
-      { desktop: DESKTOP_QUERY, mobile: MOBILE_QUERY, reduce: REDUCED_MOTION_QUERY },
-      (ctx) => {
-        const { desktop, reduce } = ctx.conditions as {
-          desktop: boolean
-          reduce: boolean
-        }
-        if (reduce) return
+      mm.add(
+        {
+          desktop: DESKTOP_QUERY,
+          mobile: MOBILE_QUERY,
+          reduce: REDUCED_MOTION_QUERY,
+        },
+        (ctx) => {
+          const { desktop, reduce } = ctx.conditions as {
+            desktop: boolean
+            mobile: boolean
+            reduce: boolean
+          }
 
-        const nodes = gsap.utils.toArray<HTMLElement>("[data-word]", textRef.current)
+          if (reduce) return
 
-        if (desktop) {
-          // The words' stagger extends the timeline past one unit; the zoom uses
-          // that full span so it lands on 1.12 exactly when the hold ends.
-          const revealSpan = 1 + 0.02 * (nodes.length - 1)
+          const nodes = gsap.utils.toArray<HTMLElement>(
+            "[data-word]",
+            textRef.current
+          )
 
-          gsap
-            .timeline({
+          // Each word has its own short animation interval.
+          const wordStep = desktop ? 0.035 : 0.04
+
+          // Total duration = number of words × interval.
+          const revealDuration = wordStep * nodes.length
+
+          // Every word starts dim before the scrub runs. Lazy fromTo start
+          // values leave words ahead of the playhead fully lit on first pass.
+          gsap.set(nodes, { opacity: 0.18 })
+
+          if (desktop) {
+            const timeline = gsap.timeline({
               scrollTrigger: {
                 trigger: sectionRef.current,
                 start: "top top",
@@ -48,40 +69,58 @@ export function BannerScroll() {
                 invalidateOnRefresh: true,
               },
             })
-            .fromTo(
+
+            // Background image zoom.
+            timeline.fromTo(
               imageRef.current,
               { scale: 1 },
-              { scale: 1.12, ease: "none", duration: revealSpan },
+              {
+                scale: 1.12,
+                duration: revealDuration,
+                ease: "none",
+              },
               0
             )
-            .fromTo(
+
+            // True sequential word reveal.
+            timeline.to(
               nodes,
-              { opacity: 0.18 },
-              { opacity: 1, ease: "none", duration: 1, stagger: 0.02 },
+              {
+                opacity: 1,
+                duration: wordStep,
+                stagger: {
+                  each: wordStep,
+                  from: "start",
+                },
+                ease: "none",
+              },
               0
             )
-        } else {
-          gsap.fromTo(
-            nodes,
-            { opacity: 0.18 },
-            {
+          } else {
+            // Mobile word reveal.
+            gsap.to(nodes, {
               opacity: 1,
+              duration: wordStep,
+              stagger: {
+                each: wordStep,
+                from: "start",
+              },
               ease: "none",
-              stagger: 0.05,
               scrollTrigger: {
                 trigger: textRef.current,
                 start: "top 78%",
                 end: "bottom 45%",
                 scrub: SCRUB,
               },
-            }
-          )
+            })
+          }
         }
-      }
-    )
+      )
 
-    return () => mm.revert()
-  }, [])
+      return () => mm.revert()
+    },
+    { scope: sectionRef }
+  )
 
   return (
     <section
@@ -90,6 +129,7 @@ export function BannerScroll() {
     >
       <div className="lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:flex lg:motion-safe:h-svh lg:motion-safe:items-center lg:motion-safe:pt-[84px] lg:motion-safe:pb-6">
         <div className="relative mx-auto h-[480px] w-full max-w-7xl overflow-hidden rounded-[20px] bg-[#2a3b2f] sm:h-[680px] lg:h-[912px] lg:motion-safe:h-full lg:motion-safe:max-h-[912px]">
+          {/* Background image */}
           <div ref={imageRef} className="absolute inset-0">
             <Image
               src="/pen.png"
@@ -99,7 +139,14 @@ export function BannerScroll() {
               className="object-cover"
             />
           </div>
-          <div aria-hidden="true" className="absolute inset-0 bg-[#1b2820]/64" />
+
+          {/* Dark overlay */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[#1b2820]/64"
+          />
+
+          {/* Word reveal */}
           <div className="relative flex size-full items-center justify-center px-6 sm:px-10">
             <p
               ref={textRef}

@@ -6,6 +6,7 @@ import { ActOne } from "@/components/landing/act-one"
 import { Faq } from "@/components/landing/faq"
 import { focus, primaryCta } from "@/components/landing/landing-styles"
 import { LinkForm } from "@/components/landing/link-form"
+import { WordReveal } from "@/components/landing/scroll/word-reveal"
 import { SiteHeader } from "@/components/landing/site-header"
 import { cn } from "@/lib/utils"
 
@@ -136,10 +137,10 @@ export default function Page() {
             />
             <div aria-hidden="true" className="absolute inset-0 bg-[#1b2820]/64" />
             <div className="relative flex size-full items-center justify-center px-6 sm:px-10">
-              <p className="landing-display max-w-[920px] text-center text-[26px] leading-[1.22] tracking-[-0.02em] text-balance text-[#d8d4c6] sm:text-[36px] lg:text-[64px] lg:leading-[78px]">
-                We read the click while the redirect is already moving, and tie every one to the
-                link it came from. Nothing is added to the page you send people to.
-              </p>
+              <WordReveal
+                className="landing-display max-w-[920px] text-center text-[26px] leading-[1.22] tracking-[-0.02em] text-balance text-[#d8d4c6] sm:text-[36px] lg:text-[64px] lg:leading-[78px]"
+                text="We read the click while the redirect is already moving, and tie every one to the link it came from. Nothing is added to the page you send people to."
+              />
             </div>
           </div>
         </section>

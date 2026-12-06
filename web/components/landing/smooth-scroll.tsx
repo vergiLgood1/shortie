@@ -19,15 +19,25 @@ export function SmoothScroll() {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
         return
 
-      const link = (event.target as Element | null)?.closest?.('a[href^="#"]')
+      const node = event.target
+      const link = node instanceof Element ? node.closest('a[href^="#"]') : null
       const hash = link?.getAttribute("href")
       if (!hash || hash === "#") return
 
-      const target = document.querySelector(hash)
+      // `querySelector` throws on ids that are not valid selectors (a leading
+      // digit, a colon), so resolve the id the way Lenis does.
+      const target = document.getElementById(decodeURIComponent(hash.slice(1)))
       if (!target) return
 
       event.preventDefault()
-      lenis.scrollTo(target as HTMLElement)
+      lenis.scrollTo(target)
+
+      // Native hash navigation moves the sequential focus start and records a
+      // history entry; keep both now that the default is cancelled.
+      history.pushState(null, "", hash)
+      if (!target.hasAttribute("tabindex"))
+        target.setAttribute("tabindex", "-1")
+      target.focus({ preventScroll: true })
     }
 
     const stop = () => {

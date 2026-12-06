@@ -36,7 +36,7 @@ answer is the payload.
 
 ## Non-goals
 
-- No scroll-snap, no wheel interception, no autoplay, no timer.
+- No scroll-snap, no autoplay, no timer. (Wheel smoothing arrived later, page-wide, in `2026-12-07-landing-smooth-scroll-design.md`; the FAQ does not own it.)
 - No numbering, rules, or progress bar beside the list (already refused).
 - No copy change, no new route, no new dependency.
 - No horizontal travel, no third set-piece, no change to the banner.

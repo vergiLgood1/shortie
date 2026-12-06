@@ -71,7 +71,7 @@ export function Faq() {
   const subtitleRef = useRef<HTMLParagraphElement>(null)
   const locked = useRef(false)
   const lockTarget = useRef<number | null>(null)
-  const lockTimer = useRef<number | null>(null)
+  const lockCleanup = useRef<(() => void) | null>(null)
 
   useGSAP(
     () => {
@@ -135,10 +135,9 @@ export function Faq() {
   const releaseLock = () => {
     locked.current = false
     lockTarget.current = null
-    if (lockTimer.current !== null) {
-      window.clearTimeout(lockTimer.current)
-      lockTimer.current = null
-    }
+    const cleanup = lockCleanup.current
+    lockCleanup.current = null
+    cleanup?.()
   }
 
   useGSAP(
@@ -212,22 +211,28 @@ export function Faq() {
     locked.current = true
     lockTarget.current = target
 
+    // `scrollend` fires before a smooth scroll has moved, so the lock is
+    // released when the scroll completes, when the reader takes over, or after
+    // a timeout as a backstop. The cleanup is swapped in only after the new
+    // listeners exist, so a superseded lock removes exactly its own pair.
+    const release = () => releaseLock()
+    window.addEventListener("wheel", release, { once: true, passive: true })
+    window.addEventListener("touchmove", release, { once: true, passive: true })
+    const timer = window.setTimeout(release, 1200)
+    lockCleanup.current = () => {
+      window.removeEventListener("wheel", release)
+      window.removeEventListener("touchmove", release)
+      window.clearTimeout(timer)
+    }
+
     // Lenis owns the scroll while it runs on the landing page; a native smooth
     // scroll would fight its frame loop. Fall back where no instance exists.
     const scroller = Lenis.get(document.documentElement)
     if (scroller) {
-      scroller.scrollTo(target, { duration: 0.8 })
+      scroller.scrollTo(target, { duration: 0.8, onComplete: release })
     } else {
       window.scrollTo({ top: target, behavior: "smooth" })
     }
-
-    // `scrollend` fires before a smooth scroll has moved, so the lock is
-    // released by the driver when the position arrives, or here if the reader
-    // takes over, or after a timeout as a backstop.
-    const release = () => releaseLock()
-    window.addEventListener("wheel", release, { once: true, passive: true })
-    window.addEventListener("touchmove", release, { once: true, passive: true })
-    lockTimer.current = window.setTimeout(release, 1200)
   }
 
   return (

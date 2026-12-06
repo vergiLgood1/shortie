@@ -1,7 +1,12 @@
 # Premium scroll for the landing page
 
 Date: 2026-12-06
-Status: implemented
+Status: implemented, superseded in part
+
+> Decision 1 and the "global smooth-scroll hijack" non-goal are withdrawn by
+> `2026-12-07-landing-smooth-scroll-design.md`: the landing page now runs Lenis
+> for wheel smoothing, with its own reduced-motion path and anchor handling.
+> The set-piece work stands.
 
 ## Intent
 
@@ -26,7 +31,7 @@ perfectly and by leaving the rest alone, not by animating every section.
 
 ## Non-goals
 
-- Global smooth-scroll hijack (Lenis). See decision 1.
+- ~~Global smooth-scroll hijack (Lenis).~~ Withdrawn; see the note above.
 - WebGL, Three.js, image sequences, video.
 - Horizontal scroll chapters.
 - New imagery. The one image operation is re-exporting `footer.png` smaller.
@@ -71,10 +76,12 @@ takes.
 
 ## Decisions
 
-1. **GSAP + ScrollTrigger. No Lenis.** `scrub: 1` already smooths the scrubbed
-   tweens. Lenis hijacks the wheel, needs its own reduced-motion path, and
-   interferes with keyboard scrolling and in-page anchors; it buys almost nothing
-   that `scrub` does not. One dependency: `gsap` (bun). Cleanup uses
+1. ~~**GSAP + ScrollTrigger. No Lenis.**~~ **Superseded:** Lenis is now the
+   wheel driver on the landing page (`2026-12-07-landing-smooth-scroll-design.md`);
+   it keeps the real window scroll, so the set-pieces needed no rewrite. The
+   rest of the decision stands: `scrub: 1` still smooths the scrubbed tweens,
+   and reduced motion still gets the finished page. The dependency list is no
+   longer gsap-only. Cleanup uses
    `gsap.matchMedia()` and its `revert()`; `@gsap/react` is **not** installed, so
    `useGSAP` is off the table.
 2. **Three client islands; the page stays a server component.** New files under

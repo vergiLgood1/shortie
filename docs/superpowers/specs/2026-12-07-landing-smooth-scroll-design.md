@@ -18,7 +18,9 @@ no benefit.
 
 ## Goals
 
-- One smooth wheel scroll on `/` at desktop widths.
+- One smooth wheel scroll on `/` at every width. Touch is never smoothed, so a
+  phone keeps the browser's own momentum; the instance exists there only for a
+  trackpad or a wheel.
 - The four set-pieces and every `ScrollTrigger` keep firing on the same
   positions; the pinned FAQ still steps 1 → 6 and releases.
 - `#how` and `#faq` links still land on their block.
@@ -119,6 +121,7 @@ accordion keeps the browser's own momentum.
   and the scroll arrives without the driver walking the intermediate answers.
 - Wheel once and stop: the page stops with the wheel.
 - Reduced motion: no `html.lenis` class, native scroll, everything static.
-- Mobile 390×844: touch scrolling feels native; the accordion still works.
+- Mobile 390×844: `html.lenis` is present but touch scrolling feels native (no
+  `smoothTouch`); the accordion still works.
 - Dashboard (`/dashboard`) at 1280×900: no `html.lenis` class, native scroll.
 - `bun run typecheck && bun run lint && bun run build`.

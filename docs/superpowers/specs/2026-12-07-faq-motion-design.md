@@ -1,7 +1,11 @@
 # FAQ motion
 
 Date: 2026-12-07
-Status: awaiting approval
+Status: implemented, superseded in part
+
+> Superseded in part by `2026-12-07-faq-pin-design.md`: the FAQ is now a pinned
+> set-piece, not only a one-shot entrance. The entrance, the stacked answers and
+> the reduced-motion rules carry over.
 
 ## Intent
 

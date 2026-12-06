@@ -114,10 +114,14 @@ added to `section#faq`.
 All six answers render, stacked in the same grid cell
 (`grid`, each child `col-start-1 row-start-1`). The panel is as tall as the
 tallest answer, so the stage never reflows while the scroll walks the list.
-Only the active child is `opacity: 1`; the others are `opacity: 0` and are
-`inert` and `aria-hidden`. The fade is
-`motion-safe:transition-opacity motion-safe:duration-150`, so a fast scroll
-crossfades instead of snapping.
+Only the active child is `opacity: 1`; the others are `opacity: 0`, are
+`inert` and `aria-hidden`, and take no pointer events.
+
+The swap is sequential, not a true crossfade: the outgoing answer fades out in
+100ms, the incoming one starts after a 100ms delay and fades in over 150ms
+(`motion-safe:` throughout). Overlapping them at 50/50 printed both answers on
+top of each other for a frame, which measured as two live texts in the same
+box; a sequential swap also matches the 150ms product rule.
 
 This replaces the `useGSAP` swap hook from
 `2026-12-07-faq-motion-design.md`: the scroll already selects the answer, and
@@ -133,15 +137,19 @@ in this order: it sets `active` at once, then — only when the pin is live
 ```
 setActive(index)
 if (pinLive) {
-  locked = true
-  window.scrollTo({ top: rootTop + (index / 6) × travel + 1, behavior: "smooth" })
-  // released on `scrollend`, or after 700ms where that event is missing
+  target = rootTop + (index / 6) × travel + 1
+  locked = true; lockTarget = target
+  window.scrollTo({ top: target, behavior: "smooth" })
+  // release when the position arrives (within 4px), or on wheel/touchmove,
+  // or after 1200ms as a backstop
 }
 ```
 
 The `locked` flag mutes the progress driver until the programmatic scroll
 lands, so a click does not flash the intermediate answers on the way and the
-answer never lags behind the button. Where the pin is off (mobile, reduced
+answer never lags behind the button. `scrollend` cannot do this job: Chrome
+fires it before a smooth scroll has moved, which let the driver take back over
+mid-flight and walk the answers 1 → 2 → 3. Where the pin is off (mobile, reduced
 motion) the click only sets `active` and never scrolls.
 
 `aria-expanded` stays on each button; hidden answers stay `inert` so a closed

@@ -3,10 +3,11 @@
 import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { useId, useRef, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
+import { useId, useRef, useState } from "react"
 
-import { REVEAL } from "@/lib/motion"
+import { DESKTOP_QUERY, REDUCED_MOTION_QUERY, REVEAL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
@@ -65,15 +66,19 @@ export function Faq() {
   const [active, setActive] = useState(0)
   const base = useId()
   const rootRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const subtitleRef = useRef<HTMLParagraphElement>(null)
+  const locked = useRef(false)
+  const lockTarget = useRef<number | null>(null)
+  const lockTimer = useRef<number | null>(null)
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const items = gsap.utils.toArray<HTMLElement>(
+        const nodes = gsap.utils.toArray<HTMLElement>(
           "[data-faq-item]",
           rootRef.current
         )
@@ -98,7 +103,7 @@ export function Faq() {
           0.08
         )
         timeline.from(
-          items,
+          nodes,
           {
             autoAlpha: 0,
             y: REVEAL.distance,
@@ -127,84 +132,191 @@ export function Faq() {
     { scope: rootRef }
   )
 
+  const releaseLock = () => {
+    locked.current = false
+    lockTarget.current = null
+    if (lockTimer.current !== null) {
+      window.clearTimeout(lockTimer.current)
+      lockTimer.current = null
+    }
+  }
+
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia()
+
+      mm.add(
+        { desktop: DESKTOP_QUERY, reduce: REDUCED_MOTION_QUERY },
+        (ctx) => {
+          const { desktop, reduce } = ctx.conditions as {
+            desktop: boolean
+            reduce: boolean
+          }
+          if (!desktop || reduce) return
+
+          const stepAt = (progress: number) =>
+            Math.min(items.length - 1, Math.floor(progress * items.length))
+
+          const trigger = ScrollTrigger.create({
+            trigger: rootRef.current,
+            start: "top top",
+            end: "bottom bottom",
+            onRefresh: (self) => setActive(stepAt(self.progress)),
+            onUpdate: (self) => {
+              if (locked.current) {
+                const target = lockTarget.current
+                if (target !== null && Math.abs(window.scrollY - target) < 4) {
+                  releaseLock()
+                }
+                return
+              }
+              setActive(stepAt(self.progress))
+            },
+          })
+
+          return () => trigger.kill()
+        }
+      )
+
+      return () => mm.revert()
+    },
+    { scope: rootRef }
+  )
+
+  const jumpTo = (index: number) => {
+    setActive(index)
+
+    const root = rootRef.current
+    const pinLive =
+      !!root &&
+      window.matchMedia(DESKTOP_QUERY).matches &&
+      !window.matchMedia(REDUCED_MOTION_QUERY).matches
+    if (!pinLive || !root) return
+
+    const travel = root.offsetHeight - window.innerHeight
+    if (travel <= 0) return
+
+    // offsetTop is relative to the nearest positioned ancestor, so measure the
+    // root in document space instead.
+    const rootTop = root.getBoundingClientRect().top + window.scrollY
+    const target = rootTop + (index / items.length) * travel + 1
+
+    locked.current = true
+    lockTarget.current = target
+    window.scrollTo({ top: target, behavior: "smooth" })
+
+    // `scrollend` fires before a smooth scroll has moved, so the lock is
+    // released by the driver when the position arrives, or here if the reader
+    // takes over, or after a timeout as a backstop.
+    const release = () => releaseLock()
+    window.addEventListener("wheel", release, { once: true, passive: true })
+    window.addEventListener("touchmove", release, { once: true, passive: true })
+    lockTimer.current = window.setTimeout(release, 1200)
+  }
+
   return (
-    <div ref={rootRef}>
-      <h2
-        ref={headingRef}
-        className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[48px] lg:text-[56px] lg:leading-[60px]"
+    <div ref={rootRef} className="relative lg:motion-safe:h-[420svh]">
+      <div
+        ref={stageRef}
+        className="relative lg:flex lg:flex-col lg:justify-center lg:pt-[77px] lg:motion-safe:sticky lg:motion-safe:top-0 lg:motion-safe:h-svh"
       >
-        Frequently asked questions
-      </h2>
-      <p
-        ref={subtitleRef}
-        className="mt-3 text-[17px] leading-7 text-[#6b665f] lg:text-[19px]"
-      >
-        What link owners ask us.
-      </p>
+        <Image
+          src="/left-tree.png"
+          alt=""
+          aria-hidden="true"
+          width={416}
+          height={874}
+          className="pointer-events-none absolute -bottom-44 -left-12 z-0 hidden w-[285px] select-none lg:block xl:-left-6 xl:w-[320px]"
+        />
+        <Image
+          src="/right-tree.png"
+          alt=""
+          aria-hidden="true"
+          width={416}
+          height={874}
+          className="pointer-events-none absolute -right-20 -bottom-16 z-0 hidden w-[225px] rotate-2 opacity-85 select-none lg:block xl:-right-12 xl:w-[250px]"
+        />
 
-      <div className="mt-12 lg:mt-[56px] lg:grid lg:grid-cols-[560px_1fr] lg:items-start lg:gap-[60px]">
-        <ul className="flex flex-col lg:gap-4">
-          {items.map((item, index) => {
-            const open = index === active
-            return (
-              <li key={item.question} data-faq-item>
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={`${base}-answer-${index}`}
-                  onClick={() => setActive(index)}
-                  className={cn(
-                    "landing-display block w-full py-[9px] text-left text-[28px] leading-[1.12] tracking-[-0.02em] transition-colors focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none sm:text-[36px] lg:py-0 lg:text-[44px] lg:leading-[48px] lg:whitespace-nowrap",
-                    open
-                      ? "text-[#2b2927]"
-                      : "text-[#8b857d] hover:text-[#6b665f]"
-                  )}
-                >
-                  {item.question}
-                </button>
+        <div className="relative z-10">
+          <h2
+            ref={headingRef}
+            className="landing-display text-[40px] leading-[1.05] tracking-[-0.02em] sm:text-[48px] lg:text-[56px] lg:leading-[60px]"
+          >
+            Frequently asked questions
+          </h2>
+          <p
+            ref={subtitleRef}
+            className="mt-3 text-[17px] leading-7 text-[#6b665f] lg:text-[19px]"
+          >
+            What link owners ask us.
+          </p>
 
-                <div
-                  className={cn(
-                    "grid overflow-hidden motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 lg:hidden",
-                    open
-                      ? "grid-rows-[1fr] opacity-100"
-                      : "grid-rows-[0fr] opacity-0"
-                  )}
-                >
-                  <div className="min-h-0">
-                    <div
-                      id={`${base}-answer-${index}`}
-                      aria-hidden={!open}
-                      inert={!open}
-                      className="pt-2 pb-4"
+          <div className="mt-12 lg:mt-[56px] lg:grid lg:grid-cols-[560px_1fr] lg:items-start lg:gap-[60px]">
+            <ul className="flex flex-col lg:gap-4">
+              {items.map((item, index) => {
+                const open = index === active
+                return (
+                  <li key={item.question} data-faq-item>
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={`${base}-answer-${index}`}
+                      onClick={() => jumpTo(index)}
+                      className={cn(
+                        "landing-display block w-full py-[9px] text-left text-[28px] leading-[1.12] tracking-[-0.02em] transition-colors focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none sm:text-[36px] lg:py-0 lg:text-[44px] lg:leading-[48px] lg:whitespace-nowrap",
+                        open
+                          ? "text-[#2b2927]"
+                          : "text-[#8b857d] hover:text-[#6b665f]"
+                      )}
                     >
-                      <Answer index={index} />
-                    </div>
-                  </div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
+                      {item.question}
+                    </button>
 
-        <div className="hidden lg:grid">
-          {items.map((item, index) => {
-            const current = index === active
-            return (
-              <div
-                key={item.question}
-                id={`${base}-panel-${index}`}
-                aria-hidden={!current}
-                inert={!current}
-                className={cn(
-                  "col-start-1 row-start-1 motion-safe:transition-opacity motion-safe:duration-150",
-                  current ? "opacity-100" : "pointer-events-none opacity-0"
-                )}
-              >
-                <Answer index={index} />
-              </div>
-            )
-          })}
+                    <div
+                      className={cn(
+                        "grid overflow-hidden motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-150 lg:hidden",
+                        open
+                          ? "grid-rows-[1fr] opacity-100"
+                          : "grid-rows-[0fr] opacity-0"
+                      )}
+                    >
+                      <div className="min-h-0">
+                        <div
+                          id={`${base}-answer-${index}`}
+                          aria-hidden={!open}
+                          inert={!open}
+                          className="pt-2 pb-4"
+                        >
+                          <Answer index={index} />
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+
+            <div className="hidden lg:grid">
+              {items.map((item, index) => {
+                const current = index === active
+                return (
+                  <div
+                    key={item.question}
+                    id={`${base}-panel-${index}`}
+                    aria-hidden={!current}
+                    inert={!current}
+                    className={cn(
+                      "pointer-events-none col-start-1 row-start-1 opacity-0 motion-safe:transition-opacity motion-safe:duration-100",
+                      current &&
+                        "pointer-events-auto opacity-100 motion-safe:delay-100 motion-safe:duration-150"
+                    )}
+                  >
+                    <Answer index={index} />
+                  </div>
+                )
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </div>

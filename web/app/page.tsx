@@ -147,23 +147,6 @@ export default function Page() {
           id="faq"
           className="relative scroll-mt-24 px-4 pt-24 sm:px-8 lg:pt-40"
         >
-          <Image
-            src="/left-tree.png"
-            alt=""
-            aria-hidden="true"
-            width={416}
-            height={874}
-            className="pointer-events-none absolute -bottom-44 -left-12 z-0 hidden w-[285px] select-none lg:block xl:-left-6 xl:w-[320px]"
-          />
-          <Image
-            src="/right-tree.png"
-            alt=""
-            aria-hidden="true"
-            width={416}
-            height={874}
-            className="pointer-events-none absolute -right-20 -bottom-16 z-0 hidden w-[225px] rotate-2 opacity-85 select-none lg:block xl:-right-12 xl:w-[250px]"
-          />
-
           <div className="relative z-10 mx-auto w-full max-w-[1201px]">
             <Faq />
           </div>

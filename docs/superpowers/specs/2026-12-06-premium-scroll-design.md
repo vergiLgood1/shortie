@@ -46,8 +46,10 @@ perfectly and by leaving the rest alone, not by animating every section.
   landing-motion exception, and it adds one line to `DESIGN.md` saying so.
   Without that, the next agent will read the landing as a rule violation.
 - `next.config.ts` is empty, so `next/image` serves its own WebP derivatives.
-  `public/footer.png` at 5.4MB is source and build weight, not delivered weight.
-  It still gets downscaled here because act 3 animates it.
+  `public/footer.jpg` is the source, and it must stay at the artwork's native
+  2385x1420: act 3 renders it full-bleed under `scale-[1.12]`, so a 1920px
+  viewport needs ~2150 source pixels and anything smaller is upscaled. Keep it
+  above that floor; the file size is build weight, not delivered weight.
 - Free-tier hosting. The page must stay server-rendered with small client
   islands; no motion may gate the first paint of the copy or the form.
 - Stack: Next 16.4.6, React 19.3.1, Tailwind 4, bun, `next-themes`.

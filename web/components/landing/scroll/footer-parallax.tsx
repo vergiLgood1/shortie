@@ -50,7 +50,8 @@ export function FooterParallax({ children }: { children: ReactNode }) {
           src="/footer.jpg"
           alt=""
           fill
-          sizes="100vw"
+          sizes="112vw"
+          quality={90}
           className="footer-image-mask object-cover object-bottom"
         />
       </div>

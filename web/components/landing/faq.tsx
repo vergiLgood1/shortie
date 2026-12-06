@@ -68,7 +68,7 @@ export function Faq() {
   const headingRef = useRef<HTMLHeadingElement>(null)
   const subtitleRef = useRef<HTMLParagraphElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
-  const mounted = useRef(false)
+  const shown = useRef<number | null>(null)
 
   useGSAP(
     () => {
@@ -89,20 +89,20 @@ export function Faq() {
         })
 
         timeline.from(headingRef.current, {
-          opacity: 0,
+          autoAlpha: 0,
           y: 20,
           duration: REVEAL.duration,
           ease: REVEAL.ease,
         })
         timeline.from(
           subtitleRef.current,
-          { opacity: 0, y: 20, duration: REVEAL.duration, ease: REVEAL.ease },
+          { autoAlpha: 0, y: 20, duration: REVEAL.duration, ease: REVEAL.ease },
           0.08
         )
         timeline.from(
           items,
           {
-            opacity: 0,
+            autoAlpha: 0,
             y: REVEAL.distance,
             duration: REVEAL.duration,
             ease: REVEAL.ease,
@@ -112,17 +112,29 @@ export function Faq() {
         )
       })
 
-      return () => mm.revert()
+      let cancelled = false
+      const refresh = () => {
+        if (!cancelled) ScrollTrigger.refresh()
+      }
+
+      document.fonts?.ready.then(refresh)
+      window.addEventListener("load", refresh, { once: true })
+
+      return () => {
+        cancelled = true
+        window.removeEventListener("load", refresh)
+        mm.revert()
+      }
     },
     { scope: rootRef }
   )
 
   useGSAP(
     () => {
-      if (!mounted.current) {
-        mounted.current = true
-        return
-      }
+      if (shown.current === active) return
+      const first = shown.current === null
+      shown.current = active
+      if (first) return
       if (
         !panelRef.current ||
         !window.matchMedia(DESKTOP_QUERY).matches ||
@@ -163,7 +175,7 @@ export function Faq() {
                 <button
                   type="button"
                   aria-expanded={open}
-                  aria-controls={`${base}-answer-${index} ${base}-panel`}
+                  aria-controls={`${base}-answer-${index}`}
                   onClick={() => setActive(index)}
                   className={cn(
                     "landing-display block w-full py-[9px] text-left text-[28px] leading-[1.12] tracking-[-0.02em] transition-colors focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none sm:text-[36px] lg:py-0 lg:text-[44px] lg:leading-[48px] lg:whitespace-nowrap",

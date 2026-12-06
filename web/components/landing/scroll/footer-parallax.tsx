@@ -1,10 +1,10 @@
 "use client"
 
 import { useGSAP } from "@gsap/react"
-import Image from "next/image"
-import { useRef, type ReactNode } from "react"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
+import Image from "next/image"
+import { useRef, type ReactNode } from "react"
 
 import { SCRUB } from "@/lib/motion"
 
@@ -47,7 +47,7 @@ export function FooterParallax({ children }: { children: ReactNode }) {
     >
       <div ref={imageRef} className="absolute inset-0 scale-[1.12]">
         <Image
-          src="/footer.jpg"
+          src="/footer.png"
           alt=""
           fill
           sizes="112vw"

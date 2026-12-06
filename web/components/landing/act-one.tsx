@@ -55,7 +55,6 @@ export function ActOne() {
   const slugRef = useRef<HTMLParagraphElement>(null)
   const cloneRef = useRef<HTMLDivElement>(null)
   const dialRef = useRef<HTMLDivElement>(null)
-  const rowsRef = useRef<HTMLUListElement>(null)
 
   useEffect(() => {
     const mm = gsap.matchMedia()
@@ -77,10 +76,16 @@ export function ActOne() {
         const totalEl = dial?.querySelector<HTMLElement>("[data-dial-total]")
         const lines = dial ? gsap.utils.toArray<SVGPathElement>("[data-dial-line]", dial) : []
 
-        lines.forEach((line) => {
-          const length = line.getTotalLength()
-          gsap.set(line, { strokeDasharray: length, strokeDashoffset: length })
+        // The fill's opacity is a plain fade; the day's value stays in the
+        // segment's stroke-opacity attribute, so the encoding survives the tween.
+        const fillLines = (duration: number, stagger: number) => ({
+          opacity: 1,
+          ease: "none",
+          duration,
+          stagger,
         })
+
+        gsap.set(lines, { opacity: 0 })
 
         const counter = { value: 0 }
         if (totalEl) totalEl.textContent = "0"
@@ -96,9 +101,6 @@ export function ActOne() {
         })
 
         if (desktop) {
-          const rows = Array.from(rowsRef.current?.children ?? [])
-          gsap.set(rows, { opacity: 0, y: REVEAL.distance })
-
           const placeClone = (progress: number) => {
             if (!formRef.current || !slugRef.current || !cloneRef.current) return
             const from = formRef.current.getBoundingClientRect()
@@ -129,23 +131,8 @@ export function ActOne() {
           })
 
           tl.to(copyRef.current, { y: -32, autoAlpha: 0, ease: "none", duration: 0.55 }, 0)
-          tl.to(
-            lines,
-            { strokeDashoffset: 0, stagger: 0.01, ease: "none", duration: 0.15 },
-            0.55
-          )
+          tl.to(lines, fillLines(0.2, 0.01), 0.55)
           tl.to(counter, countTo(0.45), 0.55)
-          tl.to(
-            rows,
-            {
-              y: 0,
-              opacity: 1,
-              stagger: 0.05,
-              ease: "none",
-              duration: 0.3,
-            },
-            0.45
-          )
         } else {
           const tl = gsap.timeline({
             scrollTrigger: {
@@ -161,19 +148,8 @@ export function ActOne() {
             duration: REVEAL.duration,
             ease: REVEAL.ease,
           })
-            .to(lines, { strokeDashoffset: 0, stagger: 0.015, ease: "none", duration: 0.35 }, 0)
+            .to(lines, fillLines(0.4, 0.015), 0)
             .to(counter, countTo(0.8), 0)
-            .from(
-              Array.from(rowsRef.current?.children ?? []),
-              {
-                y: REVEAL.distance,
-                opacity: 0,
-                stagger: REVEAL.stagger,
-                duration: 0.4,
-                ease: REVEAL.ease,
-              },
-              0.2
-            )
         }
       }
     )
@@ -299,7 +275,7 @@ export function ActOne() {
               </div>
             </div>
 
-            <ul ref={rowsRef} className="mt-4 flex flex-col gap-2.5 lg:mt-0">
+            <ul className="mt-4 flex flex-col gap-2.5 lg:mt-0">
               {recordRows.map((row) => (
                 <li
                   key={row.title}

@@ -7,10 +7,8 @@ const total = days.reduce((sum, value) => sum + value, 0)
 const max = Math.max(...days)
 const center = 190
 const outerRadius = 164
-const trackRadius = 161
-const minThickness = 12
-const maxThickness = 26
-const gapDegrees = 2.4
+const thickness = 22
+const gapDegrees = 0.9
 const pitch = 360 / days.length
 
 // Node and the browser can disagree on the last digits of Math.cos/Math.sin,
@@ -18,8 +16,8 @@ const pitch = 360 / days.length
 // a coordinate landing exactly on a rounding boundary could still differ.
 const round = (value: number) => Number(value.toFixed(2))
 
-// A segment is drawn as its own arc, so the hero timeline can stroke it on with
-// strokeDasharray exactly as it drew the old hairlines.
+// A segment is drawn as its own arc, so the hero timeline can fade it in
+// without touching the stroke geometry.
 function describeArc(radius: number, startDegrees: number, endDegrees: number) {
   const start = ((startDegrees - 90) * Math.PI) / 180
   const end = ((endDegrees - 90) * Math.PI) / 180
@@ -36,34 +34,32 @@ export function ClickDial() {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[300px] lg:max-w-[380px]">
       <svg viewBox="0 0 380 380" aria-hidden="true" className="size-full overflow-visible">
-        <circle
-          cx={center}
-          cy={center}
-          r={trackRadius}
-          fill="none"
-          stroke="#2b2927"
-          strokeOpacity={0.08}
-          strokeWidth={6}
-        />
-
         {days.map((value, index) => {
           const share = value / max
-          const thickness = minThickness + share * (maxThickness - minThickness)
           const radius = outerRadius - thickness / 2
           const startAngle = index * pitch
           const endAngle = startAngle + pitch - gapDegrees
+          const opacity = round(0.45 + share * 0.55)
 
           return (
-            <path
-              key={index}
-              data-dial-line
-              d={describeArc(radius, startAngle, endAngle)}
-              fill="none"
-              strokeLinecap="butt"
-              strokeWidth={round(thickness)}
-              strokeOpacity={round(0.45 + share * 0.55)}
-              className="stroke-primary"
-            />
+            <g key={index}>
+              <path
+                d={describeArc(radius, startAngle, endAngle)}
+                fill="none"
+                stroke="#2b2927"
+                strokeOpacity={0.12}
+                strokeWidth={thickness}
+              />
+              <path
+                data-dial-line
+                d={describeArc(radius, startAngle, endAngle)}
+                fill="none"
+                strokeLinecap="butt"
+                strokeWidth={thickness}
+                strokeOpacity={opacity}
+                className="stroke-primary"
+              />
+            </g>
           )
         })}
       </svg>
@@ -79,8 +75,8 @@ export function ClickDial() {
       </div>
 
       <p className="sr-only">
-        {total.toLocaleString("en-US")} clicks in the last thirty days, one segment per day.
-        Thicker and darker means more clicks. The busiest day had {max}.
+        {total.toLocaleString("en-US")} clicks in the last thirty days, one segment per day. Darker
+        means more clicks. The busiest day had {max}.
       </p>
     </div>
   )

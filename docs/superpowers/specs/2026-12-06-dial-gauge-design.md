@@ -24,8 +24,10 @@ the hole, one short caption.
 ## Goals
 
 - The dial carries weight at its rendered size (300px mobile, 380px desktop).
-- Every mark means something: 30 segments, one per day, thickness and opacity
-  both read from that day's clicks.
+- Every mark means something: 30 segments, one per day, opacity read from that
+  day's clicks.
+- The empty state reads as an instrument that has not started counting, not as a
+  broken ring.
 - The centre still counts to 1,059 during the hero handoff.
 - No new dependency, no new route, no layout change outside the SVG.
 
@@ -45,8 +47,8 @@ the hole, one short caption.
   rule as today (`click-dial.tsx`).
 - Reduced motion: the finished ring, the final number, no timeline. The ring is
   server-rendered at full value, so this is the default state.
-- The `[data-dial-line]` hook stays on each drawn segment and `[data-dial-total]`
-  stays on the number, so the existing Act 1 timeline keeps working unchanged.
+- The `[data-dial-line]` hook stays on each fill segment and `[data-dial-total]`
+  stays on the number, so Act 1 still drives the reveal.
 - `tabular-nums` stays on the number.
 
 ## The design
@@ -56,27 +58,31 @@ Geometry, in the existing `viewBox="0 0 380 380"`, centre 190:
 | quantity | value |
 |---|---|
 | segment pitch | 12° (30 days) |
-| gap between segments | 2.4° |
-| drawn arc per segment | 9.6° |
+| gap between segments | 0.9° (≈2.1px at the band radius) |
+| drawn arc per segment | 11.1° |
 | outer radius (constant) | 164 |
-| band thickness | `12 + (clicks / 52) * 14` → 18.5px … 26px |
-| band centre radius | `164 - thickness / 2` |
-| track | full circle, radius 161, 6px, `#2b2927` at 8% |
+| band thickness (constant) | 22px |
+| band centre radius | 153 |
+| track | the same 30 arcs, `#2b2927` at 12% |
 | start angle | −90° (top), clockwise |
 
-Each day is one arc drawn as a `<path>` with `stroke-linecap: butt`, so the
-existing `strokeDasharray` / `strokeDashoffset` draw animation applies to it
-exactly as it applied to the hairlines. Thickness is the `strokeWidth`
-attribute, set once — the timeline never animates it, so the ring never
-"grows" in a way that would misreport the month.
+Each day is one arc drawn as a `<path>` with `stroke-linecap: butt`. The band is
+one constant thickness, so the ring is even all the way round; the value lives
+in `stroke-opacity` alone. Each segment carries a faint copy of itself as a
+track, so the empty state is the full instrument ring, not a lone circle.
 
-Fill opacity tracks the same value: `0.45 + (clicks / 52) * 0.55`, so the
-busiest day is solid olive and the quietest is a lighter olive. Thickness and
-opacity are redundant encodings of one number, which is what keeps it readable
-for someone who cannot separate the two olive tones.
+The hero timeline fades segments in (`opacity: 0 → 1` per segment, staggered)
+instead of stroking them on. The old dash-draw left a sub-pixel sliver on every
+segment at offset zero — the raw "crumbs" that made the empty ring look broken.
 
-The track circle is what makes the empty state look like an instrument rather
-than a blank card: at scroll 0 the ring is a faint 6px circle behind the `0`.
+Fill opacity tracks the value: `0.45 + (clicks / 52) * 0.55`, so the busiest day
+is solid olive and the quietest is a lighter olive. One redundant channel would
+be thicker *and* darker, but a variable thickness breaks the symmetry of the
+ring, so opacity carries the value on its own.
+
+The segmented track is what makes the empty state look like an instrument rather
+than a blank card: at scroll 0 the ring is a full, even, faint band behind the
+`0`.
 
 Marking the latest day is not needed — the caption already says "30 days" and
 the newest day is the last segment drawn. A second colour or a dot would be
@@ -99,16 +105,15 @@ scale without inventing a ceiling.
 
 The `sr-only` paragraph changes to describe the encoding, not just the total:
 
-> 1,059 clicks in the last thirty days, one segment per day. Thicker and darker
-> means more clicks. The busiest day had 52.
+> 1,059 clicks in the last thirty days, one segment per day. Darker means more
+> clicks. The busiest day had 52.
 
 The SVG stays `aria-hidden="true"`.
 
 ## Approaches considered
 
-- **A. Thick segmented ring, thickness + opacity by value** (chosen). Reads as a
-  gauge, every mark is data, keeps the single accent, and reuses the existing
-  draw timeline.
+- **A. Thick segmented ring, opacity by value** (chosen). Reads as a gauge, every
+  mark is data, keeps the single accent, and reuses the existing timeline.
 - B. Continuous arc that fills as you scroll. Reads as "instrument powering up"
   but the arc length would encode scroll progress, not clicks — it would lie.
 - C. Radial bar chart (30 tapering wedges). The most literal, but it looks like
@@ -120,8 +125,17 @@ The SVG stays `aria-hidden="true"`.
 
 - edit `web/components/landing/click-dial.tsx` (segments, track, micro-line,
   `sr-only` text)
-- everything else stays as it is: `act-one.tsx` reads the same hooks, no CSS
-  change, no new asset
+- edit `web/components/landing/act-one.tsx` (fade the fills in, drop the
+  record-row reveal, type the segments as paths)
+- no CSS change, no new asset
+
+## Revision: empty state
+
+After the first pass the empty ring still looked broken: the dash-draw left a
+sub-pixel sliver on each segment, and the band's variable thickness made the
+ring lopsided. The gauge now draws a full segmented track and fades the fills
+in, and every segment has the same 22px thickness. The right-column record rows
+no longer animate at all — they were never part of the handoff.
 
 ## Left to the builder
 

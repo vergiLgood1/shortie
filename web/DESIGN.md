@@ -144,6 +144,8 @@ Density is dashboard-dense but never cramped. Rows are 54px, controls are 35px t
 
 The mood is calm and technical, closer to a network monitor than a marketing site. Exactly one gradient exists: the KPI row carries a 5% olive tint that rises from the bottom edge of each card into the card surface, so the numbers sit on the one place the accent is allowed to pool. Every other surface is flat. No decorative illustrations, no glow. Motion is limited to state feedback: 150ms colour and opacity transitions, 100ms popover entrances. If a screen looks busy, the fix is to remove a border or a badge, not to add a colour.
 
+The marketing landing page is the one exception, and only there: it may scrub three short set-pieces to the scroll position (hero handoff, banner word reveal, footer parallax) plus a 400ms preloader. Every one of them ends in the final state, honours `prefers-reduced-motion`, and never gates the server-rendered copy. Product UI keeps the 150ms rule.
+
 **Key Characteristics:**
 - One accent (olive) doing all signalling work, under 10% of any screen.
 - Tonal layering instead of drop shadows: background, sidebar, card, popover.

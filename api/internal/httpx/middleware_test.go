@@ -28,7 +28,22 @@ func TestRealIPIgnoresSpoofedHeader(t *testing.T) {
 		t.Fatalf("without secret status = %d, want 403", rec.Code)
 	}
 
-	// With the secret the Cloudflare header wins, X-Forwarded-For is ignored.
+	// With the secret the forwarded client address wins over everything else.
+	gotIP = ""
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("X-Origin-Secret", "rahasia")
+	req.Header.Set("X-Client-IP", "203.0.113.9")
+	req.Header.Set("X-Forwarded-For", "198.51.100.7")
+	h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("with secret status = %d, want 200", rec.Code)
+	}
+	if gotIP != "203.0.113.9" {
+		t.Fatalf("ClientIP = %q, want 203.0.113.9", gotIP)
+	}
+
+	// CF-Connecting-IP still works for a direct Cloudflare hop.
 	gotIP = ""
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodGet, "/", nil)

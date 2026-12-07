@@ -56,7 +56,16 @@ func RealIP(cfg config.Config) middleware {
 
 			ip := ""
 			if cfg.OriginSecret != "" {
-				ip = r.Header.Get("CF-Connecting-IP")
+				// X-Client-IP is what the web app forwards. It cannot reuse
+				// CF-Connecting-IP: Cloudflare treats that header arriving from a
+				// non-Cloudflare client as a proxy loop and answers with error
+				// 1000 "DNS points to prohibited IP" before the origin sees it.
+				// CF-Connecting-IP stays as the fallback for a direct Cloudflare
+				// hop.
+				ip = r.Header.Get("X-Client-IP")
+				if ip == "" {
+					ip = r.Header.Get("CF-Connecting-IP")
+				}
 			}
 			if ip == "" {
 				host, _, err := net.SplitHostPort(r.RemoteAddr)

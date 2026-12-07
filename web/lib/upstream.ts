@@ -77,7 +77,11 @@ export function upstreamHeaders(input: UpstreamHeaderInput): Headers {
   if (input.secFetchSite) headers.set("sec-fetch-site", input.secFetchSite)
   if (input.origin) headers.set("origin", input.origin)
   if (input.country) headers.set("cf-ipcountry", input.country)
-  if (input.clientIp) headers.set("cf-connecting-ip", input.clientIp)
+  // Never send CF-Connecting-IP from here. Cloudflare reads that header as
+  // proof the request already passed through its edge and answers a proxied
+  // upstream with error 1000 "DNS points to prohibited IP" before the origin
+  // runs. X-Client-IP carries the same value under a name Cloudflare ignores.
+  if (input.clientIp) headers.set("x-client-ip", input.clientIp)
 
   const secret = process.env.ORIGIN_SECRET
   if (secret) headers.set("x-origin-secret", secret)

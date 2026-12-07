@@ -133,3 +133,9 @@ set `MIGRATE_ON_START=true` for that run.
 pooled endpoint while another instance migrated at the same time. Set
 `DATABASE_URL_DIRECT` to the non-pooled connection string; migrations use it
 when present and never use named prepared statements.
+
+**Cloudflare answers `403 error code: 1000` / "DNS points to prohibited IP".**
+Something sent a `CF-Connecting-IP` header from outside Cloudflare. Cloudflare
+reads that header as proof the request already crossed its edge and refuses to
+proxy it. The web app forwards the browser address as `X-Client-IP` for this
+reason; do not rename it back.

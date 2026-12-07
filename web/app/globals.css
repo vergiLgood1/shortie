@@ -235,6 +235,13 @@
   font-weight: 400;
 }
 
+/* The hero field types its hint over the input once the browser takes over, so
+   the native placeholder has to go then. The class is only added after
+   hydration, which keeps the server-rendered placeholder as the first paint. */
+.typed-placeholder::placeholder {
+  color: transparent;
+}
+
 /* The footer image sits behind the copy, so its top edge fades into the paper
    instead of butting against it as a hard seam. */
 .footer-image-mask {

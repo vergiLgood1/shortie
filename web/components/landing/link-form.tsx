@@ -1,8 +1,16 @@
 "use client"
 
-import { useId, useState } from "react"
-import { useRouter } from "next/navigation"
 import { ArrowRightIcon, Link2Icon } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useId, useState } from "react"
+
+import TextType from "@/components/TextType"
+import { useHydrated } from "@/hooks/use-hydrated"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
+
+// The typing loop ends on the instruction, so the field rests on a useful hint.
+const STATIC_HINT = "Paste a short link"
+const HINTS = ["/spring-sale", "/launch-2026", STATIC_HINT]
 
 // Redirects are public, so the hero can do something real without an account:
 // paste a short link, get sent to it. Creating one is the part that needs a login.
@@ -33,6 +41,8 @@ export function LinkForm({
   const errorId = useId()
   const [value, setValue] = useState("")
   const [error, setError] = useState("")
+  const hydrated = useHydrated()
+  const reducedMotion = usePrefersReducedMotion()
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -60,12 +70,32 @@ export function LinkForm({
             setValue(event.target.value)
             if (error) setError("")
           }}
-          placeholder="Paste a short link"
+          placeholder={STATIC_HINT}
           aria-label="Short link to open"
           aria-invalid={error ? true : undefined}
           aria-describedby={errorId}
-          className="h-14 w-full rounded-lg bg-[#fcfbf4] pr-[61px] pl-[52px] text-[16px] text-[#2b2927] shadow-[0_14px_40px_-30px_rgba(43,41,39,0.55)] outline-none ring-1 ring-[#2b2927]/10 transition-shadow placeholder:text-[#6b665f]/80 focus-visible:ring-2 focus-visible:ring-primary/60 sm:text-[17px]"
+          className={`h-14 w-full rounded-lg bg-[#fcfbf4] pr-[61px] pl-[52px] text-[16px] text-[#2b2927] shadow-[0_14px_40px_-30px_rgba(43,41,39,0.55)] outline-none ring-1 ring-[#2b2927]/10 transition-shadow placeholder:text-[#6b665f] focus-visible:ring-2 focus-visible:ring-primary/60 sm:text-[17px]${hydrated ? " typed-placeholder" : ""}`}
         />
+        {hydrated && value === "" ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 right-[61px] left-[52px] flex items-center overflow-hidden text-[16px] text-[#6b665f] sm:text-[17px]"
+          >
+            {reducedMotion ? (
+              <span className="truncate">{STATIC_HINT}</span>
+            ) : (
+              <TextType
+                as="span"
+                text={HINTS}
+                loop={false}
+                showCursor={false}
+                typingSpeed={45}
+                deletingSpeed={22}
+                pauseDuration={900}
+              />
+            )}
+          </div>
+        ) : null}
         <button
           type="submit"
           aria-label="Open link"

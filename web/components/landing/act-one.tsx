@@ -14,7 +14,6 @@ import {
   primaryCta,
   quietCta,
 } from "@/components/landing/landing-styles"
-import { LinkForm } from "@/components/landing/link-form"
 import {
   DESKTOP_QUERY,
   MOBILE_QUERY,
@@ -23,6 +22,7 @@ import {
   SCRUB,
 } from "@/lib/motion"
 import { cn } from "@/lib/utils"
+import { LinkForm } from "./link-form"
 
 gsap.registerPlugin(ScrollTrigger, useGSAP)
 

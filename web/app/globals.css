@@ -249,8 +249,12 @@
   mask-image: linear-gradient(to bottom, transparent 0%, #000 18%);
 }
 
-/* First visit only: the inline script in Preloader sets the data attribute, so
-   the overlay never exists for a repeat view or for reduced motion. */
+
+/* =========================================
+   CINEMATIC EDITORIAL PRELOADER
+   Logo Zoom + Split Curtain Reveal
+   ========================================= */
+
 .preloader {
   display: none;
 }
@@ -258,17 +262,304 @@
 html[data-preload="run"] .preloader {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 9999;
+
   display: grid;
-  place-items: center;
-  background: var(--landing-cream);
-  pointer-events: none;
-  animation: preloader-out 320ms 80ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  grid-template-rows: auto 1fr auto;
+
+  padding: clamp(24px, 5vw, 64px);
+
+  color: #f2efe5;
+  background: transparent;
+
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: auto;
+
+  animation: preloader-remove 1ms 3100ms forwards;
 }
 
-@keyframes preloader-out {
+/* =========================================
+   SPLIT CURTAIN
+   ========================================= */
+
+.preloader__curtain {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+
+  z-index: -1;
+  background: #1b2820;
+
+  will-change: transform;
+}
+
+.preloader__curtain--top {
+  top: 0;
+
+  animation: curtain-open-top 1200ms
+    cubic-bezier(0.76, 0, 0.24, 1) 1750ms forwards;
+}
+
+.preloader__curtain--bottom {
+  bottom: 0;
+
+  animation: curtain-open-bottom 1200ms
+    cubic-bezier(0.76, 0, 0.24, 1) 1750ms forwards;
+}
+
+/* =========================================
+   METADATA
+   ========================================= */
+
+.preloader__top,
+.preloader__bottom {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  font-family: var(--font-geist), sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+.preloader__top {
+  opacity: 0;
+  animation:
+    preloader-fade-up 600ms ease 150ms forwards,
+    preloader-caption-out 400ms ease 1450ms forwards;
+}
+
+.preloader__bottom {
+  opacity: 0;
+  animation:
+    preloader-fade-up 600ms ease 650ms forwards,
+    preloader-caption-out 400ms ease 1500ms forwards;
+}
+
+.preloader__bottom span:last-child {
+  color: #b6b0a2;
+}
+
+/* =========================================
+   CENTER CONTENT
+   ========================================= */
+
+.preloader__content {
+  position: relative;
+  z-index: 2;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: min(100%, 280px);
+  margin: auto;
+}
+
+/* =========================================
+   BRAND MARK
+   ========================================= */
+
+.preloader__mark {
+  display: grid;
+  place-items: center;
+
+  margin-bottom: 32px;
+
+  opacity: 0;
+  transform: translateY(18px) scale(0.92);
+  transform-origin: center;
+
+  animation:
+    preloader-mark-enter 800ms
+      cubic-bezier(0.22, 1, 0.36, 1) 200ms forwards,
+
+    preloader-mark-zoom 1050ms
+      cubic-bezier(0.76, 0, 0.24, 1) 1450ms forwards;
+
+  will-change: transform, opacity;
+}
+
+/* =========================================
+   CAPTION
+   ========================================= */
+
+.preloader__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+
+  color: #b6b0a2;
+
+  font-family: var(--font-geist), sans-serif;
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-align: center;
+
+  opacity: 0;
+  transform: translateY(12px);
+
+  animation:
+    preloader-fade-up 700ms ease 450ms forwards,
+    preloader-caption-out 350ms ease 1450ms forwards;
+}
+
+/* =========================================
+   PROGRESS
+   ========================================= */
+
+.preloader__progress {
+  width: 100%;
+  margin-top: 36px;
+
+  opacity: 0;
+
+  animation:
+    preloader-fade-up 500ms ease 550ms forwards,
+    preloader-caption-out 350ms ease 1400ms forwards;
+}
+
+.preloader__progress-track {
+  width: 100%;
+  height: 1px;
+
+  overflow: hidden;
+  background: #2e3830;
+}
+
+.preloader__progress-fill {
+  width: 100%;
+  height: 100%;
+
+  background: #c2c8ac;
+
+  transform: scaleX(0);
+  transform-origin: left center;
+
+  animation: preloader-progress 1250ms
+    cubic-bezier(0.65, 0, 0.35, 1) 150ms forwards;
+}
+
+/* =========================================
+   LOADING DOTS
+   ========================================= */
+
+.preloader__dots {
+  display: inline-block;
+  overflow: hidden;
+  width: 0.8em;
+  vertical-align: bottom;
+
+  animation: preloader-dots 900ms steps(4, end) infinite;
+}
+
+/* =========================================
+   KEYFRAMES
+   ========================================= */
+
+@keyframes preloader-mark-enter {
   to {
-    clip-path: inset(0 0 100% 0);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Logo zooms towards the viewer */
+
+@keyframes preloader-mark-zoom {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  65% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(18);
+  }
+}
+
+/* Split curtain */
+
+@keyframes curtain-open-top {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes curtain-open-bottom {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes preloader-fade-up {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes preloader-caption-out {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes preloader-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes preloader-dots {
+  to {
+    width: 2.2em;
+  }
+}
+
+/* Remove overlay after curtain has fully opened */
+
+@keyframes preloader-remove {
+  to {
     visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 640px) {
+  html[data-preload="run"] .preloader {
+    padding: 24px;
+  }
+
+  .preloader__top,
+  .preloader__bottom {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .preloader__mark {
+    margin-bottom: 26px;
+  }
+
+  .preloader__progress {
+    margin-top: 30px;
   }
 }

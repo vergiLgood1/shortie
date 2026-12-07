@@ -33,5 +33,23 @@ export async function GET(
     })
   }
 
+  // The origin already answered a missing slug with the site's own 404 page.
+  // Forwarding it keeps the status honest and gives the visitor a way back;
+  // an empty body here used to leave a blank page on the web origin.
+  if (res.status === 404) {
+    const body = await res.text()
+    if (body) {
+      return new Response(body, {
+        status: 404,
+        headers: {
+          "content-type":
+            res.headers.get("content-type") ?? "text/html; charset=utf-8",
+          "cache-control": "no-store",
+          "x-robots-tag": "noindex",
+        },
+      })
+    }
+  }
+
   return new Response(null, { status: 404, headers: { "cache-control": "no-store" } })
 }

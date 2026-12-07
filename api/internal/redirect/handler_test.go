@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -82,6 +83,15 @@ func TestRedirectUnknownAndReservedAre404(t *testing.T) {
 		}
 		if got := rec.Header().Get("Cache-Control"); got != "no-store" {
 			t.Fatalf("%s Cache-Control = %q, want no-store", path, got)
+		}
+		if got := rec.Header().Get("Content-Type"); !strings.HasPrefix(got, "text/html") {
+			t.Fatalf("%s Content-Type = %q, want text/html", path, got)
+		}
+		if got := rec.Header().Get("X-Robots-Tag"); got != "noindex" {
+			t.Fatalf("%s X-Robots-Tag = %q, want noindex", path, got)
+		}
+		if body := rec.Body.String(); !strings.Contains(body, "Back to Shortie") {
+			t.Fatalf("%s body has no way back: %q", path, body)
 		}
 	}
 }

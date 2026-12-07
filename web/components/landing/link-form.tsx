@@ -8,9 +8,9 @@ import TextType from "@/components/TextType"
 import { useHydrated } from "@/hooks/use-hydrated"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 
-// The typing loop ends on the instruction, so the field rests on a useful hint.
+// Every string is a real thing the field accepts, and the hint cycles forever.
 const STATIC_HINT = "Paste a short link"
-const HINTS = ["/spring-sale", "/launch-2026", STATIC_HINT]
+const HINTS = ["Paste a short link", "/spring-sale", "/launch-2026"]
 
 // Redirects are public, so the hero can do something real without an account:
 // paste a short link, get sent to it. Creating one is the part that needs a login.
@@ -87,11 +87,11 @@ export function LinkForm({
               <TextType
                 as="span"
                 text={HINTS}
-                loop={false}
+                loop
                 showCursor={false}
                 typingSpeed={45}
                 deletingSpeed={22}
-                pauseDuration={900}
+                pauseDuration={1600}
               />
             )}
           </div>

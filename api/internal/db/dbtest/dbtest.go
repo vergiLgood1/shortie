@@ -65,7 +65,7 @@ func Setup(t *testing.T) (*pgxpool.Pool, *sqlcgen.Queries) {
 		pool.Close()
 	})
 
-	if err := db.Migrate(ctx, pool); err != nil {
+	if err := db.Migrate(ctx, url); err != nil {
 		t.Fatalf("migrate test database: %v", err)
 	}
 	if _, err := pool.Exec(ctx, "TRUNCATE "+tables+" RESTART IDENTITY CASCADE"); err != nil {

@@ -9,27 +9,29 @@ import (
 
 // Config holds every environment value the service reads at startup.
 type Config struct {
-	Port           string
-	BaseURL        string
-	DatabaseURL    string
-	OriginSecret   string
-	IPSalt         string
-	ResendAPIKey   string
-	FromEmail      string
-	MigrateOnStart bool
+	Port              string
+	BaseURL           string
+	DatabaseURL       string
+	DatabaseURLDirect string
+	OriginSecret      string
+	IPSalt            string
+	ResendAPIKey      string
+	FromEmail         string
+	MigrateOnStart    bool
 }
 
 // Load reads the environment and fails fast when a required value is missing.
 func Load() (Config, error) {
 	cfg := Config{
-		Port:           os.Getenv("PORT"),
-		BaseURL:        os.Getenv("BASE_URL"),
-		DatabaseURL:    os.Getenv("DATABASE_URL"),
-		OriginSecret:   os.Getenv("ORIGIN_SECRET"),
-		IPSalt:         os.Getenv("IP_SALT"),
-		ResendAPIKey:   os.Getenv("RESEND_API_KEY"),
-		FromEmail:      os.Getenv("FROM_EMAIL"),
-		MigrateOnStart: os.Getenv("MIGRATE_ON_START") == "true",
+		Port:              os.Getenv("PORT"),
+		BaseURL:           os.Getenv("BASE_URL"),
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
+		DatabaseURLDirect: os.Getenv("DATABASE_URL_DIRECT"),
+		OriginSecret:      os.Getenv("ORIGIN_SECRET"),
+		IPSalt:            os.Getenv("IP_SALT"),
+		ResendAPIKey:      os.Getenv("RESEND_API_KEY"),
+		FromEmail:         os.Getenv("FROM_EMAIL"),
+		MigrateOnStart:    os.Getenv("MIGRATE_ON_START") == "true",
 	}
 
 	if cfg.Port == "" {
@@ -55,6 +57,17 @@ func Load() (Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// MigrateURL is the connection schema changes use. A direct, non-pooled
+// session is what Neon asks for: migrations cannot run across a transaction
+// pooler. DATABASE_URL_DIRECT is optional and falls back to DATABASE_URL, so a
+// local database or a plain Postgres needs no extra variable.
+func (c Config) MigrateURL() string {
+	if c.DatabaseURLDirect != "" {
+		return c.DatabaseURLDirect
+	}
+	return c.DatabaseURL
 }
 
 // isLoopback reports whether host names this machine.

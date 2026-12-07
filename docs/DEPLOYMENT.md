@@ -19,8 +19,10 @@ browser ──► Vercel (Next.js, sin1) ──► Cloudflare (api.shorte.id) �
 2. Copy the **pooled** connection string (`...-pooler...`) and append
    `?sslmode=require`. Render runs one process with `pgxpool` capped at 5
    connections, so the pooled endpoint is the right one.
-3. Keep the direct string for `psql` and for the admin commands in
-   `infra/RUNBOOK.md`.
+3. Keep the direct string for `psql`, for the admin commands in
+   `infra/RUNBOOK.md`, and for `DATABASE_URL_DIRECT`. Migrations refuse to share
+   the pooler: PgBouncer hands each transaction a different session, and two
+   instances starting at once collide on prepared statement names.
 
 ## 2. Render (API)
 
@@ -32,6 +34,7 @@ browser ──► Vercel (Next.js, sin1) ──► Cloudflare (api.shorte.id) �
    | Variable | Value |
    |---|---|
    | `DATABASE_URL` | Neon pooled string with `sslmode=require` |
+   | `DATABASE_URL_DIRECT` | the same database without `-pooler`, used only by migrations |
    | `BASE_URL` | `https://shorte.id` (the web origin, not the API) |
    | `ORIGIN_SECRET` | `openssl rand -base64 32` |
    | `IP_SALT` | `openssl rand -hex 16` |

@@ -128,3 +128,8 @@ it survives a reboot. It does not survive `dev.sh reset --yes` or a manual
 **`relation "users" does not exist`.** The database exists but was never
 migrated. `shortie seed` migrates on its own; if you are calling the API instead,
 set `MIGRATE_ON_START=true` for that run.
+
+**`prepared statement name is already in use`.** The migration ran through a
+pooled endpoint while another instance migrated at the same time. Set
+`DATABASE_URL_DIRECT` to the non-pooled connection string; migrations use it
+when present and never use named prepared statements.

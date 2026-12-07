@@ -81,3 +81,33 @@ func TestLoadRequiresOriginSecretOutsideLocalhost(t *testing.T) {
 		t.Fatalf("Load() with ORIGIN_SECRET error = %v", err)
 	}
 }
+
+func TestMigrateURLPrefersDirectConnection(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://user:pw@ep-x-pooler.neon.tech/shortie")
+	t.Setenv("DATABASE_URL_DIRECT", "postgres://user:pw@ep-x.neon.tech/shortie")
+	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "http://localhost:8080")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if got, want := cfg.MigrateURL(), "postgres://user:pw@ep-x.neon.tech/shortie"; got != want {
+		t.Fatalf("MigrateURL() = %q, want %q", got, want)
+	}
+}
+
+func TestMigrateURLFallsBackToDatabaseURL(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://localhost/shortie")
+	t.Setenv("DATABASE_URL_DIRECT", "")
+	t.Setenv("IP_SALT", "salt")
+	t.Setenv("BASE_URL", "http://localhost:8080")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if got, want := cfg.MigrateURL(), "postgres://localhost/shortie"; got != want {
+		t.Fatalf("MigrateURL() = %q, want %q", got, want)
+	}
+}

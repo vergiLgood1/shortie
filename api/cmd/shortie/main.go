@@ -56,7 +56,7 @@ func main() {
 	defer pool.Close()
 
 	if cfg.MigrateOnStart {
-		if err := db.Migrate(ctx, pool); err != nil {
+		if err := db.Migrate(ctx, cfg.MigrateURL()); err != nil {
 			logger.Error("migration failed", "error", err)
 			os.Exit(1)
 		}
@@ -127,6 +127,16 @@ func main() {
 	case <-time.After(6 * time.Second):
 		logger.Error("recorder did not finish flushing clicks")
 	}
+}
+
+// migrateURL prefers DATABASE_URL_DIRECT, the non-pooled endpoint Neon asks for
+// when a client runs schema changes. Local and plain Postgres setups leave it
+// unset and keep using DATABASE_URL.
+func migrateURL(fallback string) string {
+	if direct := os.Getenv("DATABASE_URL_DIRECT"); direct != "" {
+		return direct
+	}
+	return fallback
 }
 
 // runAdmin is the operator path. It reads DATABASE_URL directly instead of the
@@ -211,7 +221,7 @@ func runSeed(logger *slog.Logger, args []string) int {
 	}
 	defer pool.Close()
 
-	if err := db.Migrate(ctx, pool); err != nil {
+	if err := db.Migrate(ctx, migrateURL(url)); err != nil {
 		logger.Error("seed failed", "error", err)
 		return 1
 	}

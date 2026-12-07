@@ -8,6 +8,7 @@ command or an environment change; there is no admin web route.
 | Variable | Required | Notes |
 |---|---|---|
 | `DATABASE_URL` | yes | Neon pooled connection string, `sslmode=require` |
+| `DATABASE_URL_DIRECT` | no | same database without `-pooler`; migrations use it because a transaction pooler cannot hold a schema-change session |
 | `IP_SALT` | yes | salt for the hashed client IP in logs; rotating it starts a new hash epoch |
 | `BASE_URL` | yes | absolute `http`/`https` origin, used for cookie `Secure` and email links |
 | `ORIGIN_SECRET` | yes unless `BASE_URL` is localhost | shared secret Cloudflare adds to every proxied request; without it every client behind Cloudflare shares one rate-limit bucket |
